@@ -1,0 +1,62 @@
+name: 🎮 Game proposal
+description: Propose a game to add to the platform
+labels: ["game-proposal"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for proposing a game! We accept **original designs** and **public-domain classics**
+        (chess, checkers, backgammon, Go, mancala…). We don't recreate commercial games — but an original
+        game with similar mechanics is very welcome.
+  - type: input
+    id: name
+    attributes:
+      label: Game name
+    validations:
+      required: true
+  - type: dropdown
+    id: origin
+    attributes:
+      label: Origin
+      options:
+        - Original design
+        - Public-domain / traditional game
+    validations:
+      required: true
+  - type: input
+    id: players
+    attributes:
+      label: Player count
+      placeholder: e.g. 2–4
+  - type: textarea
+    id: rules
+    attributes:
+      label: Rules summary
+      description: Short overview of setup, turns and how to win.
+    validations:
+      required: true
+  - type: checkboxes
+    id: components
+    attributes:
+      label: Components it needs
+      options:
+        - label: Dice
+        - label: Cards / deck / hand
+        - label: Square grid board
+        - label: Hex grid board
+        - label: Track / graph / region board
+        - label: Pieces / meeples
+        - label: Coins / resources
+        - label: Tiles
+        - label: Hidden information
+        - label: Something new (describe below)
+  - type: textarea
+    id: new
+    attributes:
+      label: New components or mechanics required
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution
+      options:
+        - label: I'd like to help build this game

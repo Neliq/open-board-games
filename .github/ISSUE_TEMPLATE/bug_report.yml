@@ -1,0 +1,35 @@
+name: 🐛 Bug report
+description: Something is broken or behaves unexpectedly
+labels: ["bug", "triage"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: A clear description of the bug. Screenshots or clips help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Create a room for ...
+        2. Roll the dice ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+  - type: input
+    id: game
+    attributes:
+      label: Game
+      placeholder: e.g. tic-tac-toe
+  - type: input
+    id: env
+    attributes:
+      label: Browser / OS / GPU
+      placeholder: e.g. Firefox 140, Linux, Intel Iris Xe

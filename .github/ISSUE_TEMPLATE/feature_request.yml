@@ -1,0 +1,33 @@
+name: ✨ Feature or component request
+description: Suggest a feature, engine capability or reusable component
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Engine (rules, phases, moves, RNG)
+        - Component (dice, cards, boards, pieces, resources…)
+        - Renderer / 3D / animations
+        - 2D UI overlay
+        - Multiplayer / lobby
+        - Platform (accounts, friends, replays)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does it solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution / API sketch
+      render: ts
+  - type: textarea
+    id: games
+    attributes:
+      label: Which games would use it?

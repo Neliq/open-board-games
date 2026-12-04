@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -120 1280 640" width="1280" height="640" role="img" aria-label="Open Board Games — 3D board games to play online with friends">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#140f2e"/>
+      <stop offset="0.55" stop-color="#1f1647"/>
+      <stop offset="1" stop-color="#0d2a3a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.78" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#7c5cff" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#7c5cff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="die" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff7ea"/>
+      <stop offset="1" stop-color="#e6d6bd"/>
+    </linearGradient>
+    <linearGradient id="dieSide" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d9c6a6"/>
+      <stop offset="1" stop-color="#b79f7a"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff5d8f"/>
+      <stop offset="1" stop-color="#c2185b"/>
+    </linearGradient>
+    <linearGradient id="card2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#36d1dc"/>
+      <stop offset="1" stop-color="#1e6fa8"/>
+    </linearGradient>
+    <linearGradient id="coin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe17a"/>
+      <stop offset="1" stop-color="#d9930d"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <rect y="-120" width="1280" height="640" fill="url(#bg)"/>
+  <rect y="-120" width="1280" height="640" fill="url(#glow)"/>
+
+  <!-- hex grid backdrop -->
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="2">
+    <path d="M760 60 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M840 60 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M920 60 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M1000 60 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M1080 60 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M800 129 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M880 129 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M960 129 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M1040 129 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M1120 129 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M760 198 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M840 198 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M920 198 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M1000 198 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M1080 198 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M1160 198 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M800 267 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M880 267 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M960 267 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M1040 267 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M1120 267 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M840 336 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M920 336 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M1000 336 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+    <path d="M1080 336 l40 -23 l40 23 v46 l-40 23 l-40 -23z"/>
+  </g>
+
+  <!-- cards -->
+  <g filter="url(#shadow)">
+    <g transform="translate(1010 70) rotate(14)">
+      <rect width="130" height="182" rx="14" fill="url(#card2)"/>
+      <rect x="10" y="10" width="110" height="162" rx="9" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-width="2"/>
+      <path d="M65 60 l22 31 l-22 31 l-22 -31z" fill="#fff" fill-opacity="0.85"/>
+    </g>
+    <g transform="translate(925 95) rotate(-8)">
+      <rect width="130" height="182" rx="14" fill="url(#card)"/>
+      <rect x="10" y="10" width="110" height="162" rx="9" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-width="2"/>
+      <circle cx="65" cy="91" r="26" fill="#fff" fill-opacity="0.85"/>
+      <circle cx="65" cy="91" r="12" fill="#c2185b"/>
+    </g>
+  </g>
+
+  <!-- die (isometric cube) -->
+  <g filter="url(#shadow)" transform="translate(800 190)">
+    <path d="M0 40 L70 0 L140 40 L70 80 Z" fill="url(#die)"/>
+    <path d="M0 40 L70 80 L70 160 L0 120 Z" fill="url(#dieSide)"/>
+    <path d="M140 40 L70 80 L70 160 L140 120 Z" fill="#c9b28c"/>
+    <!-- top face: 5 -->
+    <g fill="#2a1f4d">
+      <ellipse cx="70" cy="40" rx="8" ry="4.6"/>
+      <ellipse cx="40" cy="40" rx="7" ry="4"/>
+      <ellipse cx="100" cy="40" rx="7" ry="4"/>
+      <ellipse cx="70" cy="22" rx="7" ry="4"/>
+      <ellipse cx="70" cy="58" rx="7" ry="4"/>
+    </g>
+    <!-- left face: 2 -->
+    <g fill="#2a1f4d">
+      <ellipse cx="20" cy="70" rx="5" ry="7" transform="skewY(30) translate(0 -12)"/>
+      <ellipse cx="50" cy="110" rx="5" ry="7" transform="skewY(30) translate(0 -29)"/>
+    </g>
+    <!-- right face: 3 -->
+    <g fill="#2a1f4d">
+      <circle cx="90" cy="100" r="6"/>
+      <circle cx="105" cy="110" r="6"/>
+      <circle cx="120" cy="120" r="6"/>
+    </g>
+  </g>
+
+  <!-- coins -->
+  <g filter="url(#shadow)">
+    <ellipse cx="1120" cy="330" rx="38" ry="14" fill="#a66d07"/>
+    <ellipse cx="1120" cy="320" rx="38" ry="14" fill="#c4840b"/>
+    <ellipse cx="1120" cy="310" rx="38" ry="14" fill="url(#coin)"/>
+    <ellipse cx="1120" cy="310" rx="24" ry="8" fill="none" stroke="#a66d07" stroke-width="2"/>
+    <ellipse cx="1190" cy="345" rx="30" ry="11" fill="#c4840b"/>
+    <ellipse cx="1190" cy="337" rx="30" ry="11" fill="url(#coin)"/>
+  </g>
+
+  <!-- meeple -->
+  <g filter="url(#shadow)" transform="translate(1000 270)">
+    <path d="M30 0 a16 16 0 1 1 0.1 0 Z M30 30 c22 0 38 6 42 16 c2 6 -6 10 -18 10 l10 34 h-22 l-12 -22 l-12 22 h-22 l10 -34 c-12 0 -20 -4 -18 -10 c4 -10 20 -16 42 -16 z" fill="#7c5cff" transform="translate(0 -16)"/>
+  </g>
+
+  <!-- text -->
+  <text x="72" y="170" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="76" font-weight="800" fill="#ffffff" letter-spacing="-2">Open Board Games</text>
+  <text x="74" y="228" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="28" font-weight="500" fill="#c9c2ff">Beautiful 3D board games in your browser.</text>
+  <text x="74" y="266" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="28" font-weight="500" fill="#c9c2ff">Play with friends. Build your own.</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" fill="#ffffff" fill-opacity="0.75">
+    <rect x="74" y="300" width="152" height="36" rx="18" fill="#ffffff" fill-opacity="0.08"/>
+    <text x="150" y="324" text-anchor="middle">TypeScript</text>
+    <rect x="238" y="300" width="132" height="36" rx="18" fill="#ffffff" fill-opacity="0.08"/>
+    <text x="304" y="324" text-anchor="middle">Three.js</text>
+    <rect x="382" y="300" width="166" height="36" rx="18" fill="#ffffff" fill-opacity="0.08"/>
+    <text x="465" y="324" text-anchor="middle">Multiplayer</text>
+    <rect x="560" y="300" width="82" height="36" rx="18" fill="#ffffff" fill-opacity="0.08"/>
+    <text x="601" y="324" text-anchor="middle">MIT</text>
+  </g>
+</svg>
