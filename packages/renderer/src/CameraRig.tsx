@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { Vector3 } from 'three';
 import { ease } from './animation/tween';
-import type { CameraPreset } from './camera';
+import { presetValues, type CameraPreset } from './camera';
 
 const MOVE_SECONDS = 0.9;
 
@@ -20,16 +20,18 @@ export function CameraRig({ preset }: { preset: CameraPreset }) {
   const camera = useThree((s) => s.camera);
   const controls = useThree((s) => s.controls) as { target: Vector3; update(): void } | null;
   const move = useRef<Move | null>(null);
+  // Primitive deps: an inline-built but equal preset must not restart the move.
+  const [px, py, pz, tx, ty, tz] = presetValues(preset);
 
   useEffect(() => {
     move.current = {
       t: 0,
       fromPos: camera.position.clone(),
-      fromTarget: controls ? controls.target.clone() : new Vector3(...preset.target),
-      toPos: new Vector3(...preset.position),
-      toTarget: new Vector3(...preset.target),
+      fromTarget: controls ? controls.target.clone() : new Vector3(tx, ty, tz),
+      toPos: new Vector3(px, py, pz),
+      toTarget: new Vector3(tx, ty, tz),
     };
-  }, [camera, controls, preset]);
+  }, [camera, controls, px, py, pz, tx, ty, tz]);
 
   useFrame((_, dt) => {
     const m = move.current;
