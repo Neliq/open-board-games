@@ -1,10 +1,13 @@
 import { useFrame } from '@react-three/fiber';
 import { Pickable, type Vec3 } from '@obg/renderer';
-import { useEffect, useMemo, useRef } from 'react';
-import { CanvasTexture, Euler, Quaternion, type Group } from 'three';
+import { useLayoutEffect, useMemo, useRef } from 'react';
+import { CanvasTexture, Euler, Quaternion, SRGBColorSpace, type Group } from 'three';
 import { faceLabel, faceUpRotation } from './faces';
 
-const SPIN_SECONDS = 0.6;
+const SPIN_X = 14;
+const SPIN_Z = 11;
+/** Exponential approach rate towards the face-up orientation (1/s). */
+const SETTLE_RATE = 9;
 const textureCache = new Map<string, CanvasTexture | null>();
 
 /** Lazily drawn face texture; null where no canvas exists (node tests, SSR). */
@@ -26,6 +29,7 @@ function faceTexture(label: string, color: string): CanvasTexture | null {
       ctx.textBaseline = 'middle';
       ctx.fillText(label, 64, 70);
       tex = new CanvasTexture(canvas);
+      tex.colorSpace = SRGBColorSpace;
     }
   }
   textureCache.set(key, tex);
@@ -47,35 +51,36 @@ export function Die(p: {
 }) {
   const { faces, faceIndex, color, position, rolling = false, highlighted = false, onPick, size = 0.8 } = p;
   const group = useRef<Group>(null);
-  const spun = useRef<number | null>(null);
+  const placed = useRef(false);
   const target = useMemo(
     () => new Quaternion().setFromEuler(new Euler(...faceUpRotation(faceIndex), 'XYZ')),
     [faceIndex],
   );
 
-  useEffect(() => {
-    spun.current = rolling ? 0 : null;
-    if (!rolling && group.current) group.current.quaternion.copy(target);
-  }, [rolling, target]);
+  // Orientation is not a controlled prop: it is set once on mount, then animated in useFrame
+  // (spin while rolling, slerp to the face-up target otherwise) so face changes tween instead of snap.
+  useLayoutEffect(() => {
+    if (placed.current || !group.current) return;
+    group.current.quaternion.copy(target);
+    placed.current = true;
+  }, [target]);
 
   useFrame((_, dt) => {
     const g = group.current;
     if (!g) return;
-    if (spun.current !== null) {
-      spun.current += dt;
-      if (spun.current < SPIN_SECONDS) {
-        g.rotation.x += dt * 14;
-        g.rotation.z += dt * 11;
-        return;
-      }
+    if (rolling) {
+      g.rotation.x += dt * SPIN_X;
+      g.rotation.z += dt * SPIN_Z;
+      return;
     }
-    g.quaternion.slerp(target, 1 - Math.exp(-14 * dt));
+    if (g.quaternion.angleTo(target) < 1e-4) return;
+    g.quaternion.slerp(target, 1 - Math.exp(-SETTLE_RATE * dt));
   });
 
   return (
     <group position={[position[0], position[1], position[2]]}>
       <Pickable enabled={onPick !== undefined} highlighted={highlighted} onPick={() => onPick?.()}>
-        <group ref={group} quaternion={target}>
+        <group ref={group}>
           <mesh castShadow>
             <boxGeometry args={[size, size, size]} />
             {MATERIAL_TO_FACE.map((faceIdx, m) => {
