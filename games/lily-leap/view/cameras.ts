@@ -1,4 +1,5 @@
-import { fitWidth, type CameraPreset, type Vec3 } from '@obg/renderer';
+import { PerspectiveCamera, Vector3 } from 'three';
+import type { CameraPreset, Vec3 } from '@obg/renderer';
 import { ISLAND_SEED, islandOutline } from './island';
 import { tableBounds } from './layout';
 
@@ -8,7 +9,16 @@ const rad = (deg: number) => (deg * Math.PI) / 180;
 const BOUNDS = tableBounds();
 const TARGET: Vec3 = [(BOUNDS.min[0] + BOUNDS.max[0]) / 2, 0, (BOUNDS.min[2] + BOUNDS.max[2]) / 2];
 const OUTLINE = islandOutline(ISLAND_SEED);
-const ISLAND_WIDTH = Math.max(...OUTLINE.map((p) => p[0])) - Math.min(...OUTLINE.map((p) => p[0]));
+
+/** Largest |x| in normalized device coordinates among the island outline's points seen through `preset`. */
+export function outlineExtentNdc(preset: CameraPreset, aspect: number): number {
+  const cam = new PerspectiveCamera(FOV, aspect, 0.1, 400);
+  cam.position.set(...preset.position);
+  cam.lookAt(...preset.target);
+  cam.updateMatrixWorld();
+  cam.updateProjectionMatrix();
+  return Math.max(...OUTLINE.map(([x, z]) => Math.abs(new Vector3(x, 0, z).project(cam).x)));
+}
 
 /** Reference aspect (16:10) the landscape camera is fitted for. */
 export const LANDSCAPE_ASPECT = 1.6;
@@ -16,11 +26,14 @@ export const LANDSCAPE_ASPECT = 1.6;
 /** Landscape: the whole island from the front and above, with a little sea around it. */
 export const CAMERA_LANDSCAPE: CameraPreset = (() => {
   const e = rad(42);
-  const near: CameraPreset = {
+  const at = (d: number): CameraPreset => ({
     target: TARGET,
-    position: [TARGET[0], Math.sin(e) * 10, TARGET[2] + Math.cos(e) * 10],
-  };
-  return fitWidth(near, ISLAND_WIDTH, LANDSCAPE_ASPECT, FOV, 1.02);
+    position: [TARGET[0], Math.sin(e) * d, TARGET[2] + Math.cos(e) * d],
+  });
+  // Back off until the island's widest projected point (its near edge) leaves a thin band of sea.
+  let d = 15;
+  while (d < 120 && outlineExtentNdc(at(d), LANDSCAPE_ASPECT) > 0.93) d += 0.25;
+  return at(d);
 })();
 
 /** Width (across the camera) the portrait view must hold: the table's depth, dock to tray. */
