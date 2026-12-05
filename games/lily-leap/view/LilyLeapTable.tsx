@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { DoubleSide, type Group } from 'three';
+import type { Group } from 'three';
 import type { DieProps } from '@obg/components/dice';
 import { Die } from '@obg/components/dice/view';
 import { HexBoard } from '@obg/components/boards/graph/view';
@@ -21,11 +21,10 @@ import { planAnimations, type AnimPlan } from './animations';
 import { DIE_HEX, Frog } from './Frog';
 import { CAMERA_LANDSCAPE, CAMERA_PORTRAIT, PORTRAIT_FIT_WIDTH } from './cameras';
 import { Island } from './Island';
+import { CoachedBankContext, LilyPad } from './Pad';
 import {
-  BANK_Y,
   FROG_HEIGHT,
   PAD_SIZE,
-  PAD_TOP,
   bankSlot,
   frogRestPositions,
   padPosition,
@@ -314,16 +313,17 @@ export function LilyLeapScene(p: LilyLeapSceneProps) {
   return (
     <group>
       <Island />
-      <HexBoard
-        board={BOARD}
-        size={PAD_SIZE}
-        sunk={sunk}
-        tagColors={TAG_COLORS}
-        highlight={hl}
-        {...(inputOn ? { onPadClick: pickPad } : {})}
-      />
-      <LotusFlower />
-      {glow.bank && <BankGlow />}
+      <CoachedBankContext.Provider value={glow.bank}>
+        <HexBoard
+          board={BOARD}
+          size={PAD_SIZE}
+          sunk={sunk}
+          tagColors={TAG_COLORS}
+          highlight={hl}
+          Pad={LilyPad}
+          {...(inputOn ? { onPadClick: pickPad } : {})}
+        />
+      </CoachedBankContext.Provider>
       {fx.sinking.map((n) => (
         <SinkingPad key={n} node={n} register={registerSink} />
       ))}
@@ -367,54 +367,17 @@ export function LilyLeapScene(p: LilyLeapSceneProps) {
   );
 }
 
-/** A glowing ring around the bank frogs; coaching only, it takes no clicks. */
-function BankGlow() {
-  const half = Math.abs(bankSlot('purple')[2]) + 0.7;
-  return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[bankSlot('green')[0], BANK_Y + 0.03, 0]} scale={[1.1, half, 1]}>
-      <ringGeometry args={[0.85, 1, 48]} />
-      <meshStandardMaterial color="#ffd54a" emissive="#ffd54a" emissiveIntensity={0.6} side={DoubleSide} />
-    </mesh>
-  );
-}
-
-/** Petals ringing the Golden Lotus pad (frogs stand in the middle). */
-function LotusFlower() {
-  const [x, y, z] = padPosition(BOARD.goal);
-  return (
-    <group position={[x, y, z]}>
-      {Array.from({ length: 8 }, (_, i) => {
-        const a = (i / 8) * Math.PI * 2;
-        return (
-          <mesh
-            key={i}
-            position={[Math.cos(a) * 0.66, 0.08, Math.sin(a) * 0.66]}
-            rotation={[0, -a, 0.5]}
-            scale={[1.6, 0.5, 0.8]}
-            castShadow
-          >
-            <sphereGeometry args={[0.16, 8, 6]} />
-            <meshStandardMaterial color="#f7a8c8" roughness={0.6} flatShading />
-          </mesh>
-        );
-      })}
-    </group>
-  );
-}
-
 /** Stand-in for a pad while it tilts and drops below the water (HexBoard already hides it). */
 function SinkingPad(p: { node: NodeId; register(n: NodeId, g: Group | null): void }) {
   const { node, register } = p;
   const [x, , z] = padPosition(node);
+  const graphNode = BOARD.nodes[node];
   return (
     <group position={[x, 0, z]}>
-      <group
-        ref={(g) => register(node, g)}
-      >
-        <mesh position={[0, PAD_TOP / 2, 0]}>
-          <cylinderGeometry args={[PAD_SIZE * 0.92, PAD_SIZE * 0.92, PAD_TOP, 6]} />
-          <meshStandardMaterial color="#4f8f4a" />
-        </mesh>
+      <group ref={(g) => register(node, g)}>
+        {graphNode && (
+          <LilyPad node={graphNode} size={PAD_SIZE} cracked={graphNode.tags.includes('cracked')} highlight={undefined} tagColor={undefined} />
+        )}
       </group>
     </group>
   );

@@ -5,6 +5,7 @@ import { lilyLeap, type LilyLeapG } from '../../src';
 import { lilyLeapScenarios } from '../../src/scenarios';
 import { LilyLeapScene } from '../LilyLeapTable';
 import { frogRestPositions } from '../layout';
+import { selectDie } from '../selection';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -98,5 +99,81 @@ describe('LilyLeapScene cancel', () => {
     await r.advanceFrames(30, 1 / 60);
     expect(done).not.toHaveBeenCalled();
     await r.unmount();
+  });
+});
+
+/** Fires a click on `o` the way the browser would: it bubbles up to the first object with an onClick. */
+async function clickThrough(
+  r: Awaited<ReturnType<typeof ReactThreeTestRenderer.create>>,
+  o: ReturnType<typeof r.scene.find>,
+) {
+  let at: typeof o | null = o;
+  while (at && typeof at.props.onClick !== 'function') at = at.parent;
+  if (!at) throw new Error('nothing handles the click');
+  await r.fireEvent(at, 'click');
+}
+
+describe('LilyLeapScene dock', () => {
+  const backDie = () => {
+    const sc = lilyLeapScenarios['back-die'];
+    const v0 = spectate(createScenarioMatch<LilyLeapG>(lilyLeap, sc));
+    return { v0, sel: selectDie(v0, 'blue') };
+  };
+
+  it('clicking the dock picks the bank when it is a legal destination', async () => {
+    const { v0, sel } = backDie();
+    expect(sel.kind).toBe('die');
+    const onMove = vi.fn();
+    const r = await ReactThreeTestRenderer.create(
+      <LilyLeapScene view={v0} pending={null} canAct onMove={onMove} onAnimationsDone={() => {}} sel={sel} />,
+    );
+    const deck = r.scene.find((o) => o.props.name === 'dock-deck');
+    // Any mesh of the dock bubbles up to the bank's Pickable.
+    const plank = deck.findAll((o) => o.type === 'Mesh')[0]!;
+    await clickThrough(r, plank);
+    expect(onMove).toHaveBeenCalledWith({ move: 'takeDie', payload: { color: 'blue', path: ['bank'] } });
+    await r.unmount();
+  });
+
+  it('does not react to clicks when the bank is no destination', async () => {
+    const { v0 } = firstHop();
+    const onMove = vi.fn();
+    const r = await ReactThreeTestRenderer.create(
+      <LilyLeapScene view={v0} pending={null} canAct onMove={onMove} onAnimationsDone={() => {}} sel={selectDie(v0, 'blue')} />,
+    );
+    const plank = r.scene.find((o) => o.props.name === 'dock-deck').findAll((o) => o.type === 'Mesh')[0]!;
+    await clickThrough(r, plank);
+    expect(onMove).not.toHaveBeenCalled();
+    await r.unmount();
+  });
+
+  it.each([
+    ['a selected bank destination', 'select'],
+    ['a coached bank', 'coach'],
+  ])('lights the dock for %s', async (_n, how) => {
+    const { v0, sel } = backDie();
+    const glow = async (selected: boolean, coached: boolean) => {
+      const r = await ReactThreeTestRenderer.create(
+        <LilyLeapScene
+          view={v0}
+          pending={null}
+          canAct
+          onMove={() => {}}
+          onAnimationsDone={() => {}}
+          {...(selected ? { sel } : {})}
+          {...(coached ? { highlight: ['bank'] } : {})}
+        />,
+      );
+      const deck = r.scene.find((o) => o.props.name === 'dock-deck');
+      const lit = deck.findAll((o) => {
+        if (o.type !== 'Mesh') return false;
+        const m = (o.instance as unknown as { material: { emissive?: { getHex(): number }; emissiveIntensity?: number } }).material;
+        return (m.emissiveIntensity ?? 0) > 0 && (m.emissive?.getHex() ?? 0) !== 0;
+      }).length;
+      await r.unmount();
+      return lit;
+    };
+    expect(await glow(false, false)).toBe(0);
+    expect(await glow(how === 'select', how === 'coach')).toBeGreaterThan(0);
   });
 });

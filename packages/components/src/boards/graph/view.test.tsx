@@ -1,6 +1,6 @@
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { describe, expect, it, vi } from 'vitest';
-import { HexBoard } from './view';
+import { HexBoard, type PadProps } from './view';
 import type { GraphBoard } from './logic';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -40,6 +40,35 @@ describe('HexBoard', () => {
     expect(onPadClick).not.toHaveBeenCalled();
     await r.fireEvent(pads[2]!.children[0]!, 'click');
     expect(onPadClick).toHaveBeenCalledWith('c');
+    await r.unmount();
+  });
+
+  it('renders a custom Pad once per unsunk node and marks cracked nodes', async () => {
+    const seen: PadProps[] = [];
+    const Stub = (p: PadProps) => {
+      seen.push(p);
+      return <mesh name={`stub:${p.node.id}`} />;
+    };
+    const r = await ReactThreeTestRenderer.create(
+      <HexBoard
+        board={board}
+        size={1}
+        sunk={new Set(['c'])}
+        tagColors={{ cracked: '#123456' }}
+        highlight={new Map([['d', 'branch']])}
+        Pad={Stub}
+      />,
+    );
+    const last = new Map(seen.map((p) => [p.node.id, p]));
+    expect([...last.keys()].sort()).toEqual(['a', 'b', 'd', 'e']);
+    expect(r.scene.findAll((o) => o.type === 'Mesh' && o.props.name?.startsWith('stub:')).length).toBe(4);
+    expect([...last.values()].filter((p) => p.cracked).map((p) => p.node.id)).toEqual(['b']);
+    expect(last.get('d')?.highlight).toBe('branch');
+    expect(last.get('a')?.highlight).toBeUndefined();
+    expect(last.get('b')?.tagColor).toBe('#123456');
+    expect(last.get('a')?.size).toBe(1);
+    // The default cylinders are gone.
+    expect(r.scene.findAll(isPad).length).toBe(0);
     await r.unmount();
   });
 });

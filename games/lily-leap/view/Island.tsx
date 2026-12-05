@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { DoubleSide, ExtrudeGeometry, Path, Shape, ShapeGeometry, Vector2, type BufferGeometry, type MeshBasicMaterial } from 'three';
 import { WaterMaterial, qualityProfile, useClockedFrame, useQuality } from '@obg/renderer';
 import { ISLAND_SEED, RIVER_Y, SEA_Y, islandOutline, offsetOutline, riverChannel, type Vec2 } from './island';
-import { DOCK, GRASS_TOP, TRAY, TRAY_FLOOR } from './layout';
+import { GRASS_TOP, TRAY, TRAY_FLOOR } from './layout';
 
 const PALETTE = {
   grassTop: '#78b84a',
@@ -15,9 +15,7 @@ const PALETTE = {
   baseSide: '#4f3825',
   bed: '#1d5a57',
   wood: '#a7743f',
-  woodLight: '#b98552',
   woodDark: '#8a5e3b',
-  post: '#7a5133',
   seaDeep: '#0e4f55',
   seaGlow: '#17696d',
   seaFoam: '#2a8f8c',
@@ -168,33 +166,7 @@ export function Island() {
         <meshBasicMaterial color={PALETTE.foam} transparent opacity={0.35} depthWrite={false} side={DoubleSide} />
       </mesh>
 
-      <PlaceholderDock />
       <Tray />
-    </group>
-  );
-}
-
-/** A plain plank deck on posts; Task 3 swaps this for the real dock. */
-function PlaceholderDock() {
-  const planks = 6;
-  const w = (DOCK.x1 - DOCK.x0) / planks;
-  const len = DOCK.z1 - DOCK.z0;
-  return (
-    <group name="dock-deck">
-      {Array.from({ length: planks }, (_, i) => (
-        <mesh key={i} position={[DOCK.x0 + w * (i + 0.5), DOCK.top - 0.06, 0]} castShadow receiveShadow>
-          <boxGeometry args={[w - 0.04, 0.12, len]} />
-          <meshStandardMaterial color={i % 2 ? PALETTE.woodLight : PALETTE.wood} roughness={0.85} flatShading />
-        </mesh>
-      ))}
-      {[DOCK.x0 + 0.15, DOCK.x1 - 0.15].flatMap((x) =>
-        [DOCK.z0 + 0.15, DOCK.z1 - 0.15].map((z) => (
-          <mesh key={`${x}:${z}`} position={[x, DOCK.top - 0.35, z]} castShadow>
-            <cylinderGeometry args={[0.09, 0.09, 0.9, 6]} />
-            <meshStandardMaterial color={PALETTE.post} roughness={0.9} flatShading />
-          </mesh>
-        )),
-      )}
     </group>
   );
 }
