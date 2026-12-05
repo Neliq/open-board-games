@@ -3,14 +3,16 @@ export const PURE_GLOBS = ['packages/engine/**', 'packages/components/**', 'game
 
 const message = 'Pure packages (engine, components, game rules) must not depend on UI or rendering code.';
 
+const FORBIDDEN = ['react', 'react-dom', 'three', 'next', '@obg/renderer', '@obg/ui'];
+
 /** Options object for ESLint's `no-restricted-imports` rule. */
 export const purityRestrictedImports = {
-  paths: ['react', 'react-dom', 'three', 'next', '@obg/renderer', '@obg/ui'].map((name) => ({
-    name,
-    message,
-  })),
+  // `paths` match exact specifiers only; `patterns` below cover subpaths.
+  paths: FORBIDDEN.map((name) => ({ name, message })),
   patterns: [
-    { group: ['@react-three/*'], message },
-    { group: ['next/*'], message },
+    {
+      group: ['react/*', 'react-dom/*', 'three/*', 'next/*', '@obg/renderer/*', '@obg/ui/*', '@react-three/*'],
+      message,
+    },
   ],
 };
