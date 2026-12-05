@@ -136,7 +136,7 @@ export const lilyLeapTutorial: Tutorial<LilyLeapG> = {
       id: 'lotus',
       coach: [
         'The dice were rolled again, and the **green die shows 3**. Green is exactly three pads from the **Golden Lotus**.',
-        'The game ends the moment a frog reaches the Lotus, and the frog that arrives decides it: if it belongs to a player, that player wins. (A frog nobody owns hands the win to the closest owned frog instead.) Green is **yours**, so take the green die and make the final leap.',
+        'The game ends the moment any frog reaches the Lotus. The winner is the owner of the frog whose die was played, even if it carried others in. If that frog has no owner, the owned frog closest to the Lotus wins. Green is **yours**, so take the green die and make the final leap.',
       ].join('\n\n'),
       highlight: ['die:green', 'frog:green', 'pad:lotus'],
       expect: take('green', ['d2', 'd3', 'lotus']),
