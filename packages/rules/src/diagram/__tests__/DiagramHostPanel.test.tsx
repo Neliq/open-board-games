@@ -1,11 +1,12 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('@react-three/fiber', () => ({ Canvas: () => <div data-testid="canvas" /> }));
 vi.mock('@react-three/drei', () => ({ View: { Port: () => null } }));
 
-import { DiagramHost } from '../DiagramHost';
+import { DiagramHost, __resetWebglProbe } from '../DiagramHost';
 
+beforeEach(() => __resetWebglProbe());
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();

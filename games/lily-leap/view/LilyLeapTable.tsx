@@ -259,7 +259,7 @@ export function LilyLeapScene(p: LilyLeapSceneProps) {
     for (const g of frogRefs.current.values()) g.rotation.set(0, 0, 0);
     placeDice();
   });
-  const finishBatch =useEffectEvent(() => onAnimationsDone());
+  const finishBatch = useEffectEvent(() => onAnimationsDone());
   useEffect(() => {
     if (!pending) return;
     const steps = planBatch(pending);

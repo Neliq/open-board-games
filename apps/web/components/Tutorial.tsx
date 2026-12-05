@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useStore } from 'zustand';
 import { redactForViewer, type GameState, type PlayerId, type Seat } from '@obg/engine';
@@ -33,9 +33,11 @@ export default function Tutorial(p: { gameId: string }) {
 
   const step = runner.step();
   const done = tut.phase === 'done';
+  // Skipping also ends in `done`; only a finished game counts as completing the tutorial.
+  const won = st.state.ctx.gameover !== undefined;
   useEffect(() => {
-    if (done) markTutorialDone(p.gameId);
-  }, [done, p.gameId]);
+    if (done && won) markTutorialDone(p.gameId);
+  }, [done, won, p.gameId]);
 
   // Same secrecy path as `Match`: the table sees the viewer's redacted view, and so does the
   // pending batch (the learner's colour is only ever on screen when they are the viewer).
@@ -56,6 +58,15 @@ export default function Tutorial(p: { gameId: string }) {
     let n = 0;
     return st.seats.map((s) => ({ ...s, name: s.id === tutorial.learner ? strings.tutorial.you : strings.tutorial.opponent(++n) }));
   }, [st.seats, tutorial.learner]);
+
+  // The end card is modal: move focus into it (the table behind it is inert).
+  const primaryLink = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    if (done) primaryLink.current?.focus();
+  }, [done]);
+
+  const endTitle = won ? tutorial.finish.title : strings.tutorial.skippedTitle;
+  const endBody = won ? tutorial.finish.body : strings.tutorial.skippedBody;
 
   // Passing the run this table was rendered for lets the runner drop a stale callback.
   const runAtRender = tut.run;
@@ -83,7 +94,7 @@ export default function Tutorial(p: { gameId: string }) {
           />
         )}
         {step && !done && (
-          <div className="absolute bottom-3 left-3 right-3 z-10 flex sm:right-auto">
+          <div className="absolute left-3 right-3 top-[8.5rem] z-10 flex sm:bottom-28 sm:right-auto sm:top-auto">
             <CoachBubble
               step={step}
               index={tut.stepIndex}
@@ -101,17 +112,17 @@ export default function Tutorial(p: { gameId: string }) {
 
       {done && (
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/70 p-4">
-          <Card role="dialog" aria-label={tutorial.finish.title} className="w-full max-w-md">
+          <Card role="dialog" aria-modal="true" aria-label={endTitle} className="w-full max-w-md">
             <CardHeader>
-              <CardTitle className="text-2xl">{tutorial.finish.title}</CardTitle>
+              <CardTitle className="text-2xl">{endTitle}</CardTitle>
               <CardDescription className="sr-only">{tutorial.title}</CardDescription>
             </CardHeader>
             <CardContent>
-              <Markdown className="text-sm">{tutorial.finish.body}</Markdown>
+              <Markdown className="text-sm">{endBody}</Markdown>
             </CardContent>
             <CardFooter className="flex flex-wrap gap-2">
               <Button asChild>
-                <Link href={`/play/local/${p.gameId}`}>{strings.tutorial.playRealGame}</Link>
+                <Link ref={primaryLink} href={`/play/local/${p.gameId}`}>{strings.tutorial.playRealGame}</Link>
               </Button>
               <Button asChild variant="outline">
                 <Link href="/">{strings.tutorial.home}</Link>

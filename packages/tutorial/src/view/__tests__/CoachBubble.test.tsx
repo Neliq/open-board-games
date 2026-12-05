@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { TutorialPhase, TutorialStep } from '../../index';
 import { CoachBubble } from '../CoachBubble';
@@ -64,5 +65,28 @@ describe('CoachBubble', () => {
     fireEvent.click(screen.getByRole('button', { name: strings.restart }));
     expect(h.onSkip).toHaveBeenCalledTimes(1);
     expect(h.onRestart).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores a second Next click right after the step changes, but not one 400 ms later [I2]', () => {
+    vi.useFakeTimers();
+    try {
+      const h = { onNext: vi.fn(), onSkip: vi.fn(), onRestart: vi.fn() };
+      const bubble = (id: string) => (
+        <CoachBubble step={{ ...step, id }} index={0} total={3} phase="click" hint={null} {...h} />
+      );
+      const { rerender } = render(bubble('a'));
+      // The learner's first click moves to the next step; the same button stays under the cursor.
+      fireEvent.click(screen.getByRole('button', { name: strings.next }));
+      rerender(bubble('b'));
+      fireEvent.click(screen.getByRole('button', { name: strings.next }));
+      expect(h.onNext).toHaveBeenCalledTimes(1);
+      act(() => {
+        vi.advanceTimersByTime(400);
+      });
+      fireEvent.click(screen.getByRole('button', { name: strings.next }));
+      expect(h.onNext).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

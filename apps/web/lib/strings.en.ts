@@ -44,6 +44,8 @@ export const strings = {
     loading: 'Setting up the tutorial table…',
     you: 'Learner',
     opponent: (i: number) => (i === 1 ? 'Opponent' : `Opponent ${i}`),
+    skippedTitle: 'Tutorial skipped',
+    skippedBody: 'You can restart it any time from the home page.',
     playRealGame: 'Play a real game',
     home: 'Home',
   },

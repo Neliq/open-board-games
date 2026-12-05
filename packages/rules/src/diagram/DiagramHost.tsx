@@ -16,13 +16,28 @@ class CanvasBoundary extends Component<{ children: ReactNode }, { failed: boolea
   }
 }
 
+let probed: boolean | undefined;
+
+/** Test hook: forget the cached WebGL probe result. */
+export function __resetWebglProbe(): void {
+  probed = undefined;
+}
+
+/**
+ * Whether a WebGL context can be created. Probed once per page, and the probe context is released
+ * straight away: browsers cap live contexts and evict the oldest, which would be the real table.
+ */
 function webglAvailable(): boolean {
+  if (probed !== undefined) return probed;
   try {
     const c = document.createElement('canvas');
-    return Boolean(c.getContext('webgl2') ?? c.getContext('webgl'));
+    const gl = c.getContext('webgl2') ?? c.getContext('webgl');
+    probed = Boolean(gl);
+    (gl as WebGLRenderingContext | null)?.getExtension('WEBGL_lose_context')?.loseContext();
   } catch {
-    return false;
+    probed ??= false;
   }
+  return probed;
 }
 
 const CANVAS_STYLE = {
