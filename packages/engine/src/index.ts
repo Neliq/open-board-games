@@ -33,3 +33,6 @@ export { defineGame } from './game.js';
 export { turnOrder } from './turn-order.js';
 export type { MoveRequest, MoveResult } from './runtime.js';
 export { applyMove, createMatch, enumerateLegal } from './runtime.js';
+export { redactForViewer } from './views.js';
+export type { Scenario } from './scenario.js';
+export { createScenarioMatch, runScript } from './scenario.js';
