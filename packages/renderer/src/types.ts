@@ -11,4 +11,6 @@ export interface GameViewProps<G> {
   focus?: CameraPreset;
   /** Entity ids to glow (tutorial coaching, rulebook callouts). */
   highlight?: readonly string[];
+  /** Quality tier of the canvas this view renders in (also available via `useQuality`). */
+  quality?: 'high' | 'lite';
 }

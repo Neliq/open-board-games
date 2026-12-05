@@ -3,7 +3,7 @@
 import { View } from '@react-three/drei';
 import { useRef, type ComponentType } from 'react';
 import type { DiagramRef, GameDefinition, Scenario } from '@obg/engine';
-import { AnimationClockProvider, TableStage, type CameraPreset, type GameViewProps } from '@obg/renderer';
+import { AnimationClockProvider, QualityProvider, TableStage, type CameraPreset, type GameViewProps } from '@obg/renderer';
 import { useInView } from './useInView';
 import { useScriptLoop } from './useScriptLoop';
 
@@ -24,16 +24,18 @@ function DiagramScene<G>(p: {
   const fit = stage.fitWidth !== undefined ? { fitWidth: stage.fitWidth } : {};
   return (
     <AnimationClockProvider value={{ paused, timeScale: 1 }}>
-      <TableStage controls={false} camera={diagram.camera ?? stage.camera} {...fit}>
-        <Scene
-          view={view}
-          pending={pending}
-          canAct={false}
-          onMove={noop}
-          onAnimationsDone={onAnimationsDone}
-          {...(diagram.highlight ? { highlight: diagram.highlight } : {})}
-        />
-      </TableStage>
+      <QualityProvider value="diagram">
+        <TableStage controls={false} camera={diagram.camera ?? stage.camera} {...fit}>
+          <Scene
+            view={view}
+            pending={pending}
+            canAct={false}
+            onMove={noop}
+            onAnimationsDone={onAnimationsDone}
+            {...(diagram.highlight ? { highlight: diagram.highlight } : {})}
+          />
+        </TableStage>
+      </QualityProvider>
     </AnimationClockProvider>
   );
 }
