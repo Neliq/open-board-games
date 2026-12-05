@@ -2,14 +2,20 @@ import { useMemo, useRef } from 'react';
 import { CircleGeometry, DoubleSide, InstancedMesh, MeshStandardMaterial, Object3D, SphereGeometry, Group, type Mesh } from 'three';
 import { mulberry32, qualityProfile, useClockedFrame, useQuality, useReducedMotion } from '@obg/renderer';
 import { ISLAND_SEED, riverChannel } from './island';
+import { useLilyMap } from './theme';
 
-const PETALS = 14;
 const DRAGONFLIES = 2;
 /** Reduced motion keeps the creatures drifting, but at this fraction of the pace and without wing beats. */
 const CALM = 0.2;
 
 const petalGeo = new CircleGeometry(0.07, 5);
-const petalMat = new MeshStandardMaterial({ color: '#f6b4cc', roughness: 0.8, side: DoubleSide, flatShading: true });
+// Shared by every canvas, one per petal colour.
+const petalMats = new Map<string, MeshStandardMaterial>();
+const petalMat = (color: string) => {
+  let m = petalMats.get(color);
+  if (!m) petalMats.set(color, (m = new MeshStandardMaterial({ color, roughness: 0.8, side: DoubleSide, flatShading: true })));
+  return m;
+};
 const bodyGeo = new SphereGeometry(0.05, 6, 4);
 const wingGeo = new SphereGeometry(0.09, 6, 4);
 const bodyMat = new MeshStandardMaterial({ color: '#2f8fd0', roughness: 0.5, flatShading: true });
@@ -51,9 +57,10 @@ export function Ambient() {
 function Creatures() {
   const ch = riverChannel();
   const reduced = useReducedMotion();
+  const { colors, count } = useLilyMap().theme.petals;
   const { petals, flies } = useMemo(() => {
     const rng = mulberry32(ISLAND_SEED + 404);
-    const petals: PetalSeed[] = Array.from({ length: PETALS }, () => ({
+    const petals: PetalSeed[] = Array.from({ length: count }, () => ({
       phase: rng(),
       rate: 0.012 + rng() * 0.01,
       z: ch.z0 - 1.6 + rng() * (ch.z1 - ch.z0 + 2.6),
@@ -72,9 +79,10 @@ function Creatures() {
     }));
     return { petals, flies };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [count]);
 
-  const petalMesh = useRef<InstancedMesh>(null);
+  // Petal `i` takes colour `i % colors.length` and is instance `floor(i / colors.length)` of that batch.
+  const petalMeshes = useRef<(InstancedMesh | null)[]>([]);
   const flyRefs = useRef<(Group | null)[]>([]);
   const wingRefs = useRef<(Mesh | null)[]>([]);
   const dummy = useMemo(() => new Object3D(), []);
@@ -83,19 +91,18 @@ function Creatures() {
 
   useClockedFrame((t) => {
     const s = t * pace;
-    const mesh = petalMesh.current;
-    if (mesh) {
-      petals.forEach((p, i) => {
-        const k = frac(p.phase + s * p.rate * 10);
-        dummy.position.set(ch.x0 - 2 + k * span, 1.8 - k * 1.5 + Math.sin(s * 1.3 + i) * 0.08, p.z + Math.sin(s * 0.7 + i * 2) * p.sway);
-        dummy.rotation.set(s * p.spin, s * p.spin * 0.6, i);
-        // Fades in and out at the ends of its run, so the wrap is never seen.
-        dummy.scale.setScalar(Math.min(1, Math.sin(Math.PI * k) * 4));
-        dummy.updateMatrix();
-        mesh.setMatrixAt(i, dummy.matrix);
-      });
+    petals.forEach((p, i) => {
+      const mesh = petalMeshes.current[i % colors.length];
+      if (!mesh) return;
+      const k = frac(p.phase + s * p.rate * 10);
+      dummy.position.set(ch.x0 - 2 + k * span, 1.8 - k * 1.5 + Math.sin(s * 1.3 + i) * 0.08, p.z + Math.sin(s * 0.7 + i * 2) * p.sway);
+      dummy.rotation.set(s * p.spin, s * p.spin * 0.6, i);
+      // Fades in and out at the ends of its run, so the wrap is never seen.
+      dummy.scale.setScalar(Math.min(1, Math.sin(Math.PI * k) * 4));
+      dummy.updateMatrix();
+      mesh.setMatrixAt(Math.floor(i / colors.length), dummy.matrix);
       mesh.instanceMatrix.needsUpdate = true;
-    }
+    });
     flies.forEach((f, i) => {
       const g = flyRefs.current[i];
       if (!g) return;
@@ -110,7 +117,14 @@ function Creatures() {
 
   return (
     <group name="ambient">
-      <instancedMesh ref={petalMesh} args={[petalGeo, petalMat, PETALS]} frustumCulled={false} />
+      {colors.map((c, ci) => (
+        <instancedMesh
+          key={c}
+          ref={(m) => void (petalMeshes.current[ci] = m)}
+          args={[petalGeo, petalMat(c), Math.ceil((count - ci) / colors.length)]}
+          frustumCulled={false}
+        />
+      ))}
       {flies.map((f, i) => (
         <group key={i} ref={(g) => void (flyRefs.current[i] = g)} position={[f.cx, f.y, f.cz]} scale={1.8}>
           <mesh geometry={bodyGeo} material={bodyMat} scale={[3, 0.8, 0.8]} />

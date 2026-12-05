@@ -3,7 +3,7 @@ import type { Group } from 'three';
 import { hexToPixel } from '@obg/components/boards/graph';
 import type { PadProps } from '@obg/components/boards/graph/view';
 import { useClockedFrame } from '@obg/renderer';
-import { BOARD } from '../src';
+import { GOAL, START } from '../src';
 import { Dock } from './Dock';
 import { Lotus } from './Lotus';
 import { PadBody } from './PadBody';
@@ -13,7 +13,7 @@ import { PadImpactContext } from './padImpact';
 export const CoachedBankContext = createContext(false);
 
 /**
- * A lily pad on a mossy stepping stone. The bank (`BOARD.start`) is drawn as the plank dock and the
+ * A lily pad on a mossy stepping stone. The bank (`START`) is drawn as the plank dock and the
  * goal as the Golden Lotus; both still sit inside the node's pick target. Pads (and the Lotus) dip
  * briefly when a frog lands on them.
  */
@@ -26,7 +26,7 @@ export function LilyPad(p: PadProps) {
     const g = bob.current;
     if (g) g.position.y = impacts?.offset(node.id) ?? 0;
   });
-  if (node.id === BOARD.start) {
+  if (node.id === START) {
     // The dock is modelled in table coordinates; this group sits at the bank node.
     const { x, z } = hexToPixel(node.hex, size);
     return (
@@ -37,7 +37,7 @@ export function LilyPad(p: PadProps) {
   }
   return (
     <group ref={bob} name="pad-bob">
-      {node.id === BOARD.goal ? (
+      {node.id === GOAL ? (
         <Lotus highlight={highlight} />
       ) : (
         <group scale={[size, 1, size]}>

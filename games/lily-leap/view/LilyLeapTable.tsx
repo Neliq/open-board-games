@@ -17,7 +17,7 @@ import {
   type GameViewProps,
   type TableLighting,
 } from '@obg/renderer';
-import { BOARD, FROG_COLORS, frogNode, ids, type FrogColor, type LilyLeapG } from '../src';
+import { FROG_COLORS, START, frogNode, ids, type FrogColor, type LilyLeapG } from '../src';
 import { DURATIONS, planAnimations, reducedDurations } from './animations';
 import { DIE_HEX, Frog } from './Frog';
 import { CAMERA_LANDSCAPE, CAMERA_PORTRAIT, PORTRAIT_FIT_WIDTH } from './cameras';
@@ -30,6 +30,7 @@ import { Particles } from './Particles';
 import type { Burst } from './choreography';
 import { NO_FX, toSteps, type Fx } from './steps';
 import { PAD_SIZE, frogRestPositions, padPosition, poolSlot, tableBounds } from './layout';
+import { MapContext, THEMES, mapFor, useLilyMap } from './theme';
 import { clickPad, confirmEmpty, highlights, sceneHighlights, selectDie, type HighlightKind, type Selection } from './selection';
 import { strings } from './strings.en';
 
@@ -54,8 +55,8 @@ export const LILY_LEAP_STAGE: {
   fitWidth: TABLE_WIDTH,
   // The island carries its own sea; the default ground plane would show through it.
   ground: false,
-  background: '#0f2a2d',
-  lighting: { key: '#ffe7c2', sky: '#fff4dc', ground: '#2a4a44' },
+  background: THEMES.river.background,
+  lighting: THEMES.river.lighting,
 };
 const SHORE = '#cfae7e';
 const TAG_COLORS = { bank: SHORE, lotus: '#f4b8cf' };
@@ -72,6 +73,7 @@ const NO_SELECT = () => {};
 /** Everything inside the canvas: river, frogs, dice, selection highlights and event animations. */
 export function LilyLeapScene(p: LilyLeapSceneProps) {
   const { view, pending, canAct, onMove, onAnimationsDone, highlight, sel = IDLE, onSelect = NO_SELECT } = p;
+  const map = mapFor(view.ctx.map);
   const queue = useAnimationQueue();
   const camera = useCameraOverride();
   const reduced = useReducedMotion();
@@ -105,7 +107,7 @@ export function LilyLeapScene(p: LilyLeapSceneProps) {
       if (!g) continue;
       g.position.set(...rest[c]);
       // Hops turn a frog toward its heading; back on the bank (wash, restart) it faces the river again.
-      if (frogNode(view.table, c) === BOARD.start) g.rotation.set(0, 0, 0);
+      if (frogNode(view.table, c) === START) g.rotation.set(0, 0, 0);
     }
   });
   useLayoutEffect(() => placeFrogs(), [restKey]);
@@ -128,6 +130,7 @@ export function LilyLeapScene(p: LilyLeapSceneProps) {
   // One batch of animations per `pending`, planned from the current (pre-move) view.
   const planBatch = useEffectEvent((batch: Batch): AnimStep[] =>
     toSteps(planAnimations(view, batch.events, reducedRef.current ? reducedDurations() : DURATIONS), {
+      board: map.board,
       frog: (c) => frogRefs.current.get(c) ?? null,
       die: (c) => dieRefs.current.get(c) ?? null,
       sinkingPad: (n) => sinkRefs.current.get(n) ?? null,
@@ -215,14 +218,14 @@ export function LilyLeapScene(p: LilyLeapSceneProps) {
   };
 
   return (
-    <group>
+    <MapContext.Provider value={map}>
       <Island />
       <Props />
       <Ambient />
       <PadImpactContext.Provider value={impacts}>
         <CoachedBankContext.Provider value={glow.bank}>
           <HexBoard
-            board={BOARD}
+            board={map.board}
             size={PAD_SIZE}
             sunk={sunk}
             tagColors={TAG_COLORS}
@@ -274,15 +277,16 @@ export function LilyLeapScene(p: LilyLeapSceneProps) {
           </group>
         );
       })}
-    </group>
+    </MapContext.Provider>
   );
 }
 
 /** Stand-in for a pad while it tilts and drops below the water (HexBoard already hides it). */
 function SinkingPad(p: { node: NodeId; register(n: NodeId, g: Group | null): void }) {
   const { node, register } = p;
-  const [x, , z] = padPosition(node);
-  const graphNode = BOARD.nodes[node];
+  const { board } = useLilyMap();
+  const [x, , z] = padPosition(board, node);
+  const graphNode = board.nodes[node];
   return (
     <group position={[x, 0, z]}>
       <group ref={(g) => register(node, g)}>
@@ -352,6 +356,7 @@ const PERF_PROBE_MS = 8000;
 /** Lily Leap's table: the 3D scene plus a small DOM strip for hints, ↩ Confirm and Cancel. */
 export function LilyLeapTable(p: GameViewProps<LilyLeapG>) {
   const { view, pending, canAct, onMove } = p;
+  const { theme } = mapFor(view.ctx.map);
   // A selection only lives for the turn it was made in (every committed move advances ctx.turn).
   // Keyed by value, not view identity: views are rebuilt on every store read.
   const turnKey = `${view.ctx.turn}|${view.ctx.currentPlayer}`;
@@ -389,8 +394,8 @@ export function LilyLeapTable(p: GameViewProps<LilyLeapG>) {
           camera={p.focus ?? (portrait ? CAMERA_PORTRAIT : CAMERA_LANDSCAPE)}
           fitWidth={portrait ? PORTRAIT_FIT_WIDTH : LILY_LEAP_STAGE.fitWidth}
           ground={LILY_LEAP_STAGE.ground}
-          background={LILY_LEAP_STAGE.background}
-          lighting={LILY_LEAP_STAGE.lighting}
+          background={theme.background}
+          lighting={theme.lighting}
           {...(p.quality ? { quality: p.quality } : {})}
           {...(p.onQualityDecline ? { onEffectsFailed: p.onQualityDecline } : {})}
         >

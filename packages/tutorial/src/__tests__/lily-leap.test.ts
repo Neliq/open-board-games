@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvent, MoveResult } from '@obg/engine';
-import { BOARD, lilyLeap, lilyLeapTutorial, type LilyLeapG } from '@obg/lily-leap';
+import { BOARDS, lilyLeap, lilyLeapTutorial, type LilyLeapG } from '@obg/lily-leap';
 import { createTutorialRunner, type TutorialRunner } from '../index';
 
 type Result = MoveResult<LilyLeapG>;
@@ -50,7 +50,7 @@ describe('Lily Leap tutorial, driven by the runner', () => {
   it('fork takes a branch right after a fork pad', () => {
     const { byStep } = playThrough();
     const moved = byStep['fork']!.find((e) => e.type === 'GroupMoved')!;
-    const from = BOARD.nodes[moved.from as string]!;
+    const from = BOARDS.river.nodes[moved.from as string]!;
     const path = moved.path as string[];
     expect(from.next.length).toBeGreaterThan(1);
     expect(from.next).toContain(path[0]);

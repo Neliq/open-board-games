@@ -3,26 +3,9 @@ import { DoubleSide, ExtrudeGeometry, Path, Shape, ShapeGeometry, Vector2, type 
 import { WaterMaterial, qualityProfile, useClockedFrame, useQuality } from '@obg/renderer';
 import { ISLAND_SEED, RIVER_Y, SEA_Y, islandOutline, offsetOutline, riverChannel, type Vec2 } from './island';
 import { GRASS_TOP, TRAY, TRAY_FLOOR } from './layout';
+import { useLilyMap } from './theme';
 
-const PALETTE = {
-  grassTop: '#78b84a',
-  grassSide: '#5d8e3a',
-  sandTop: '#e0c590',
-  sandSide: '#d2b27a',
-  earthCap: '#7a5233',
-  earthSide: '#8a5e3b',
-  baseCap: '#4a3322',
-  baseSide: '#4f3825',
-  bed: '#1d5a57',
-  wood: '#a7743f',
-  woodDark: '#8a5e3b',
-  seaDeep: '#0e4f55',
-  seaGlow: '#17696d',
-  seaFoam: '#2a8f8c',
-  riverDeep: '#1fa6a4',
-  riverGlow: '#5fdccf',
-  foam: '#e9fffb',
-};
+const WOOD = { light: '#a7743f', dark: '#8a5e3b' };
 
 function polygon(points: Vec2[]): Shape {
   const s = new Shape();
@@ -105,9 +88,13 @@ function useIslandGeometry() {
   }, []);
 }
 
-/** The floating island: earth, sand band and grass top with the river cut, plus river, sea and foam. */
+/**
+ * The floating island: earth, sand band and grass top with the river cut, plus river, sea and foam,
+ * in the colours of the map being played.
+ */
 export function Island() {
   const g = useIslandGeometry();
+  const palette = useLilyMap().theme.island;
   const quality = useQuality();
   const ambient = qualityProfile(quality).ambient;
   const foamMat = useRef<MeshBasicMaterial>(null);
@@ -134,36 +121,36 @@ export function Island() {
       {/* sea, fading out radially into the page background */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[sea.cx, SEA_Y, sea.cz]} scale={[sea.rx, sea.rz, 1]} renderOrder={-2}>
         <circleGeometry args={[1, 64]} />
-        <WaterMaterial color={PALETTE.seaDeep} glow={PALETTE.seaGlow} foam={PALETTE.seaFoam} opacity={0.95} edgeFade calm />
+        <WaterMaterial color={palette.seaDeep} glow={palette.seaGlow} foam={palette.seaFoam} opacity={0.95} edgeFade calm />
       </mesh>
       <mesh geometry={g.islandFoam} renderOrder={-1}>
-        <meshBasicMaterial ref={foamMat} color={PALETTE.foam} transparent opacity={0.42} depthWrite={false} side={DoubleSide} />
+        <meshBasicMaterial ref={foamMat} color={palette.foam} transparent opacity={0.42} depthWrite={false} side={DoubleSide} />
       </mesh>
 
       {/* earth */}
       <mesh geometry={g.base} castShadow receiveShadow>
-        <meshStandardMaterial color={PALETTE.baseSide} roughness={0.95} flatShading />
+        <meshStandardMaterial color={palette.baseSide} roughness={0.95} flatShading />
       </mesh>
       <mesh geometry={g.earth} castShadow receiveShadow>
-        <meshStandardMaterial color={PALETTE.earthSide} roughness={0.95} flatShading />
+        <meshStandardMaterial color={palette.earthSide} roughness={0.95} flatShading />
       </mesh>
       <mesh geometry={g.sand} castShadow receiveShadow>
-        <meshStandardMaterial color={PALETTE.sandSide} roughness={1} flatShading />
+        <meshStandardMaterial color={palette.sandSide} roughness={1} flatShading />
       </mesh>
       <mesh geometry={g.grass} castShadow receiveShadow>
-        <meshStandardMaterial color={PALETTE.grassTop} roughness={0.9} flatShading />
+        <meshStandardMaterial color={palette.grassTop} roughness={0.9} flatShading />
       </mesh>
 
       {/* river: bed, water and a foam fringe where it meets the grass */}
       <mesh geometry={g.bed} receiveShadow>
-        <meshStandardMaterial color={PALETTE.bed} roughness={1} flatShading />
+        <meshStandardMaterial color={palette.bed} roughness={1} flatShading />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[(x0 + x1) / 2, RIVER_Y, (z0 + z1) / 2]} renderOrder={1}>
         <planeGeometry args={[x1 - x0, z1 - z0]} />
-        <WaterMaterial color={PALETTE.riverDeep} glow={PALETTE.riverGlow} foam={PALETTE.foam} opacity={0.78} />
+        <WaterMaterial color={palette.riverDeep} glow={palette.riverGlow} foam={palette.foam} opacity={0.78} />
       </mesh>
       <mesh geometry={g.riverFoam} renderOrder={2}>
-        <meshBasicMaterial color={PALETTE.foam} transparent opacity={0.35} depthWrite={false} side={DoubleSide} />
+        <meshBasicMaterial color={palette.foam} transparent opacity={0.35} depthWrite={false} side={DoubleSide} />
       </mesh>
 
       <Tray />
@@ -180,7 +167,7 @@ function Tray() {
     <group name="dice-tray" position={[cx, y, cz]}>
       <mesh position={[0, TRAY_FLOOR / 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[TRAY.width, TRAY_FLOOR, TRAY.depth]} />
-        <meshStandardMaterial color={PALETTE.wood} roughness={0.85} flatShading />
+        <meshStandardMaterial color={WOOD.light} roughness={0.85} flatShading />
       </mesh>
       {(
         [
@@ -192,7 +179,7 @@ function Tray() {
       ).map(([x, z, w, d]) => (
         <mesh key={`${x}:${z}`} position={[x, TRAY_FLOOR + railH / 2 - 0.02, z]} castShadow receiveShadow>
           <boxGeometry args={[w, railH, d]} />
-          <meshStandardMaterial color={PALETTE.woodDark} roughness={0.9} flatShading />
+          <meshStandardMaterial color={WOOD.dark} roughness={0.9} flatShading />
         </mesh>
       ))}
     </group>

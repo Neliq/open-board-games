@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOARD, FROG_COLORS } from '../../src';
+import { BOARDS, FROG_COLORS } from '../../src';
 import { ISLAND_SEED, TRAY, DOCK, islandOutline, riverChannel, type Vec2 } from '../island';
 import { PAD_SIZE, bankSlot, padPosition, poolSlot } from '../layout';
 
@@ -37,10 +37,10 @@ describe('islandOutline', () => {
     expect(islandOutline(ISLAND_SEED + 1)).not.toEqual(a);
   });
 
-  it('encloses every pad, bank slot, pool slot and dock corner with at least 1.0 to spare', () => {
+  it.each(Object.entries(BOARDS))('encloses every %s pad, bank slot, pool slot and dock corner with at least 1.0 to spare', (_id, board) => {
     const outline = islandOutline(ISLAND_SEED);
     const points: [string, Vec2][] = [
-      ...Object.keys(BOARD.nodes).map((n): [string, Vec2] => [`pad ${n}`, xz(padPosition(n))]),
+      ...Object.keys(board.nodes).map((n): [string, Vec2] => [`pad ${n}`, xz(padPosition(board, n))]),
       ...FROG_COLORS.map((c): [string, Vec2] => [`bank ${c}`, xz(bankSlot(c))]),
       ...[0, 1, 2, 3, 4].map((i): [string, Vec2] => [`pool ${i}`, xz(poolSlot(i, 5))]),
       ['dock x0z0', [DOCK.x0, DOCK.z0]],
@@ -56,11 +56,11 @@ describe('islandOutline', () => {
 });
 
 describe('riverChannel', () => {
-  it('holds every pad but the bank with at least a pad radius to spare', () => {
+  it.each(Object.entries(BOARDS))('holds every %s pad but the bank with at least a pad radius to spare', (_id, board) => {
     const r = riverChannel();
-    for (const n of Object.keys(BOARD.nodes)) {
-      if (n === BOARD.start) continue;
-      const [x, , z] = padPosition(n);
+    for (const n of Object.keys(board.nodes)) {
+      if (n === board.start) continue;
+      const [x, , z] = padPosition(board, n);
       const room = Math.min(x - r.x0, r.x1 - x, z - r.z0, r.z1 - z);
       expect(room, n).toBeGreaterThanOrEqual(PAD_SIZE);
     }

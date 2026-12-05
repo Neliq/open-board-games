@@ -1,16 +1,16 @@
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { describe, expect, it } from 'vitest';
 import { AnimationClockProvider, QualityProvider, type QualityTier } from '@obg/renderer';
-import { BOARD } from '../../src';
+import { BOARDS } from '../../src';
 import { LilyPad } from '../Pad';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const node = BOARD.nodes['a2']!;
+const node = BOARDS.river.nodes['a2']!;
 const pad = (tier: QualityTier, paused = false, id = 'a2') => (
   <QualityProvider value={tier}>
     <AnimationClockProvider value={{ paused, timeScale: 1 }}>
-      <LilyPad node={BOARD.nodes[id] ?? node} size={1} cracked={false} highlight={undefined} tagColor={undefined} />
+      <LilyPad node={BOARDS.river.nodes[id] ?? node} size={1} cracked={false} highlight={undefined} tagColor={undefined} />
     </AnimationClockProvider>
   </QualityProvider>
 );
@@ -88,10 +88,10 @@ describe('LilyPad cracks', () => {
 
 describe('Lotus and dock nodes', () => {
   it('renders the dock for the bank and the lotus for the goal', async () => {
-    const dock = await ReactThreeTestRenderer.create(pad('diagram', false, BOARD.start));
+    const dock = await ReactThreeTestRenderer.create(pad('diagram', false, BOARDS.river.start));
     expect(dock.scene.findAll((o) => o.props.name === 'dock-deck').length).toBe(1);
     await dock.unmount();
-    const lotus = await ReactThreeTestRenderer.create(pad('diagram', false, BOARD.goal));
+    const lotus = await ReactThreeTestRenderer.create(pad('diagram', false, BOARDS.river.goal));
     expect(lotus.scene.findAll((o) => o.props.name === 'lotus-centre').length).toBe(1);
     await lotus.unmount();
   });

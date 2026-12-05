@@ -1,9 +1,9 @@
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { applyMove, createScenarioMatch, runScript, type GameState } from '@obg/engine';
+import { applyMove, createMatch, createScenarioMatch, enumerateLegal, runScript, type GameState } from '@obg/engine';
 import { scenario } from './fixtures';
-import { FROG_COLORS, lilyLeap, type LilyLeapG } from '../../src';
+import { BOARDS, FROG_COLORS, lilyLeap, type LilyLeapG } from '../../src';
 import { lilyLeapScenarios, type LilyLeapScenarioId } from '../../src/scenarios';
 import { AnimationClockProvider, QualityProvider, type CameraPreset } from '@obg/renderer';
 import { LOTUS_CAMERA, LilyLeapScene } from '../LilyLeapTable';
@@ -280,7 +280,7 @@ describe('LilyLeapScene choreography', () => {
     const { v0, pending } = firstHop();
     const r = await ReactThreeTestRenderer.create(el(v0, pending));
     expect(await until(r, () => bursts(r, 'splash').length > 0)).toBeGreaterThan(0);
-    const [x, , z] = padPosition('a1');
+    const [x, , z] = padPosition(BOARDS.river, 'a1');
     for (const kind of ['splash', 'ripple']) {
       const found = bursts(r, kind);
       expect(found, kind).toHaveLength(1);
@@ -330,7 +330,7 @@ describe('LilyLeapScene choreography', () => {
     expect(await until(r, () => bursts(r, 'bubbles').length > 0)).toBeGreaterThan(0);
     expect(await until(r, () => bursts(r, 'wave').length > 0)).toBeGreaterThanOrEqual(0);
     const wave = bursts(r, 'wave')[0]!.instance as unknown as Obj;
-    expect(wave.position.x).toBeCloseTo(padPosition('a2')[0]);
+    expect(wave.position.x).toBeCloseTo(padPosition(BOARDS.river, 'a2')[0]);
     await r.unmount();
   });
 
@@ -416,6 +416,55 @@ describe('LilyLeapScene choreography', () => {
       expect(g.quaternion.toArray(), c).toEqual([0, 0, 0, 1]);
       expect(g.position.toArray(), c).toEqual([...poolSlot(i, FROG_COLORS.length)]);
     });
+    await r.unmount();
+  });
+});
+
+describe('LilyLeapScene on the sakura map', () => {
+  const start = () => createMatch<LilyLeapG>(lilyLeap, { players: ['p1', 'p2'], seed: 4, map: 'sakura' });
+  const named = (r: Awaited<ReturnType<typeof ReactThreeTestRenderer.create>>, name: string) =>
+    r.scene.findAll((o) => o.props.name === name);
+
+  it('lays out the sakura pads and raises the torii; the river map has neither', async () => {
+    const s = start();
+    const sakura = await ReactThreeTestRenderer.create(
+      <LilyLeapScene view={spectate(s)} pending={null} canAct={false} onMove={() => {}} onAnimationsDone={() => {}} />,
+    );
+    // One bobbing pad per node but the bank (the dock).
+    expect(named(sakura, 'pad-bob')).toHaveLength(Object.keys(BOARDS.sakura.nodes).length - 1);
+    expect(named(sakura, 'torii')).toHaveLength(1);
+    await sakura.unmount();
+
+    const river = await ReactThreeTestRenderer.create(
+      <LilyLeapScene view={spectate(firstHop().v0)} pending={null} canAct={false} onMove={() => {}} onAnimationsDone={() => {}} />,
+    );
+    expect(named(river, 'pad-bob')).toHaveLength(Object.keys(BOARDS.river.nodes).length - 1);
+    expect(named(river, 'torii')).toHaveLength(0);
+    await river.unmount();
+  });
+
+  it('hops onto a sakura pad and splashes there', async () => {
+    const s = start();
+    const move = enumerateLegal(lilyLeap, s, s.ctx.currentPlayer).find((m) => (m.payload as { path: string[] }).path.length > 0)!;
+    const dest = (move.payload as { path: string[] }).path.at(-1)!;
+    const res = applyMove(lilyLeap, s, s.ctx.currentPlayer, move);
+    if (!res.ok) throw new Error(res.error);
+    const done = vi.fn();
+    const r = await ReactThreeTestRenderer.create(
+      <LilyLeapScene
+        view={spectate(s)}
+        pending={{ events: res.events, next: spectate(res.state) }}
+        canAct={false}
+        onMove={() => {}}
+        onAnimationsDone={done}
+      />,
+    );
+    const splash = () => r.scene.findAll((o) => typeof o.props.name === 'string' && (o.props.name as string).startsWith('burst:splash'));
+    for (let i = 0; i < 200 && splash().length === 0; i++) await act(() => r.advanceFrames(1, 1 / 60));
+    const at = splash()[0]!.instance as unknown as { position: { x: number; z: number } };
+    const [x, , z] = padPosition(BOARDS.sakura, dest);
+    expect(at.position.x).toBeCloseTo(x);
+    expect(at.position.z).toBeCloseTo(z);
     await r.unmount();
   });
 });

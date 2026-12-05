@@ -1,8 +1,7 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import type { CameraPreset, Vec3 } from '@obg/renderer';
 import { ISLAND_SEED, islandOutline } from './island';
-import { BOARD } from '../src';
-import { padPosition, tableBounds } from './layout';
+import { LOTUS_POSITION, tableBounds } from './layout';
 
 const FOV = 40;
 const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -57,6 +56,6 @@ export const CAMERA_PORTRAIT: CameraPreset = (() => {
  * winners on it. Taken through the camera override, so it is not width-fitted.
  */
 export const LOTUS_CAMERA: CameraPreset = (() => {
-  const [x, , z] = padPosition(BOARD.goal);
+  const [x, , z] = LOTUS_POSITION;
   return { target: [x - 0.4, 0.6, z], position: [x - 2.6, 4.6, z + 6.2] };
 })();

@@ -12,6 +12,7 @@ import {
 import { mulberry32, qualityProfile, useQuality } from '@obg/renderer';
 import { ISLAND_SEED } from './island';
 import { placeProps, type PlacedProp } from './props';
+import { useLilyMap } from './theme';
 
 // Geometry and materials are built once and shared by every canvas (a rulebook page holds many).
 const std = (color: string, extra: { roughness?: number } = {}) =>
@@ -22,6 +23,12 @@ const cattailGeo = new CylinderGeometry(0.05, 0.05, 0.2, 6);
 const rockGeo = new DodecahedronGeometry(1, 0);
 const treeTrunkGeo = new CylinderGeometry(0.07, 0.1, 0.5, 6);
 const treeCones = [0, 1, 2].map((i) => new ConeGeometry(0.55 - i * 0.13, 0.6, 7));
+const blossomGeo = new DodecahedronGeometry(0.42, 0);
+const cherryTrunkGeo = new CylinderGeometry(0.06, 0.11, 0.9, 6);
+const cherryBranchGeo = new CylinderGeometry(0.035, 0.05, 0.55, 5);
+const pillarGeo = new CylinderGeometry(0.09, 0.11, 2.1, 8);
+const lintelGeo = new BoxGeometry(2.5, 0.16, 0.22);
+const tieGeo = new BoxGeometry(2.0, 0.11, 0.14);
 const postGeo = new BoxGeometry(0.08, 0.9, 0.08);
 const boardGeo = new BoxGeometry(0.5, 0.13, 0.04);
 
@@ -32,6 +39,10 @@ const MAT = {
   pebble: std('#ffffff'),
   trunk: std('#7a5133'),
   leaves: ['#3f8a46', '#4c9a4f', '#5aa857'].map((c) => std(c)),
+  cherryTrunk: std('#5a3a33'),
+  blossom: ['#f7a8c6', '#ffc3d9', '#ffdbe8'].map((c) => std(c, { roughness: 0.8 })),
+  vermilion: std('#d8432f', { roughness: 0.7 }),
+  lacquer: std('#2b2226', { roughness: 0.6 }),
   post: std('#a0703f'),
   board: std('#c99a5b'),
 };
@@ -130,6 +141,46 @@ function Tree(p: { prop: PlacedProp }) {
   );
 }
 
+/** Blossom clouds on a crooked trunk; each tree's clouds sit where its own seed puts them. */
+function CherryTree(p: { prop: PlacedProp; index: number }) {
+  const { prop } = p;
+  const clouds = useMemo(() => {
+    const rng = mulberry32(ISLAND_SEED * 7919 + p.index);
+    return Array.from({ length: 5 }, (_, i) => {
+      const a = (i / 5) * Math.PI * 2 + rng() * 0.8;
+      const r = i === 0 ? 0 : 0.32 + rng() * 0.18;
+      return { x: Math.cos(a) * r, y: 1.05 + rng() * 0.35 + (i === 0 ? 0.25 : 0), z: Math.sin(a) * r, s: 0.75 + rng() * 0.45, m: i % 3 };
+    });
+  }, [p.index]);
+  return (
+    <group position={prop.position} rotation={[0, prop.rotation, 0]} scale={prop.scale}>
+      <mesh geometry={cherryTrunkGeo} material={MAT.cherryTrunk} position={[0, 0.45, 0]} rotation={[0, 0, 0.08]} castShadow />
+      <mesh geometry={cherryBranchGeo} material={MAT.cherryTrunk} position={[0.16, 0.85, 0]} rotation={[0, 0, -0.7]} castShadow />
+      <mesh geometry={cherryBranchGeo} material={MAT.cherryTrunk} position={[-0.14, 0.9, 0.05]} rotation={[0.2, 0, 0.75]} castShadow />
+      {clouds.map((c, i) => (
+        <mesh key={i} geometry={blossomGeo} material={MAT.blossom[c.m]!} position={[c.x, c.y, c.z]} scale={c.s} castShadow />
+      ))}
+    </group>
+  );
+}
+
+/** A vermilion shrine gate: two pillars, a black-capped top lintel curving up at the ends, a tie beam. */
+function Torii(p: { prop: PlacedProp }) {
+  const { prop } = p;
+  return (
+    <group name="torii" position={prop.position} rotation={[0, prop.rotation, 0]} scale={prop.scale}>
+      {[-0.9, 0.9].map((x) => (
+        <mesh key={x} geometry={pillarGeo} material={MAT.vermilion} position={[x, 1.05, 0]} castShadow />
+      ))}
+      <mesh geometry={tieGeo} material={MAT.vermilion} position={[0, 1.6, 0]} castShadow />
+      <mesh geometry={lintelGeo} material={MAT.vermilion} position={[0, 2.05, 0]} castShadow />
+      {[-1, 1].map((side) => (
+        <mesh key={side} geometry={lintelGeo} material={MAT.lacquer} position={[side * 0.62, 2.2, 0]} rotation={[0, 0, side * 0.12]} scale={[0.52, 0.8, 1.1]} castShadow />
+      ))}
+    </group>
+  );
+}
+
 function Signpost(p: { prop: PlacedProp }) {
   const { prop } = p;
   return (
@@ -148,12 +199,14 @@ function Signpost(p: { prop: PlacedProp }) {
 }
 
 /**
- * The island's scenery: instanced reeds, rocks and pebbles, plus individual trees and the two
- * signposts at the forks. How many there are follows the quality tier.
+ * The island's scenery: instanced reeds, rocks and pebbles, plus individual trees (pines or cherry
+ * trees, by map), a signpost at each fork and, on some maps, a shrine gate. How many there are
+ * follows the quality tier.
  */
 export function Props() {
   const density = qualityProfile(useQuality()).propDensity;
-  const placed = useMemo(() => placeProps(ISLAND_SEED, density), [density]);
+  const { board, theme } = useLilyMap();
+  const placed = useMemo(() => placeProps(board, ISLAND_SEED, density, { torii: theme.torii }), [board, density, theme.torii]);
   const items = useMemo(() => buildItems(placed), [placed]);
   return (
     <group name="props">
@@ -162,7 +215,13 @@ export function Props() {
       <Batch geometry={rockGeo} material={MAT.rock} items={items.rocks} cast receive />
       <Batch geometry={rockGeo} material={MAT.pebble} items={items.pebbles} />
       {placed.map((pr, i) =>
-        pr.kind === 'tree' ? <Tree key={i} prop={pr} /> : pr.kind === 'signpost' ? <Signpost key={i} prop={pr} /> : null,
+        pr.kind === 'tree' ? (
+          theme.trees === 'cherry' ? <CherryTree key={i} prop={pr} index={i} /> : <Tree key={i} prop={pr} />
+        ) : pr.kind === 'signpost' ? (
+          <Signpost key={i} prop={pr} />
+        ) : pr.kind === 'torii' ? (
+          <Torii key={i} prop={pr} />
+        ) : null,
       )}
     </group>
   );

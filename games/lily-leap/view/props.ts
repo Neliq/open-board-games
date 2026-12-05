@@ -1,9 +1,9 @@
 import { mulberry32, type Vec3 } from '@obg/renderer';
-import { BOARD } from '../src';
+import type { GraphBoard } from '@obg/components/boards/graph';
 import { DOCK, ISLAND_SEED, RIVER_Y, TRAY, islandOutline, riverChannel, type Vec2 } from './island';
 import { GRASS_TOP, PAD_SIZE, padPosition } from './layout';
 
-export type PropKind = 'reeds' | 'rock' | 'tree' | 'signpost' | 'pebble';
+export type PropKind = 'reeds' | 'rock' | 'tree' | 'signpost' | 'pebble' | 'torii';
 
 export interface PlacedProp {
   kind: PropKind;
@@ -53,16 +53,17 @@ const inRect = ([x, z]: Vec2, x0: number, z0: number, x1: number, z1: number, m:
 
 /**
  * Where seeded scenery goes on the island: reed clusters along the river banks, rocks, little
- * trees on the far (back) bank, pebbles in the river, and a signpost beside each fork. Nothing
- * lands on a pad, the dock or the dice tray. The result at density 0.5 is a subset of the full
- * one (every other prop of each kind, signposts excepted), so lite tiers show the same island with
- * fewer props. Deterministic per seed.
+ * trees on the far (back) bank, pebbles in the river, and a signpost beside each fork of `board`.
+ * With `torii`, a shrine gate stands on the far bank behind the start of the river. Nothing lands
+ * on a pad, the dock or the dice tray. The result at density 0.5 is a subset of the full one
+ * (every other prop of each kind, signposts and the torii excepted), so lite tiers show the same
+ * island with fewer props. Deterministic per seed.
  */
-export function placeProps(seed: number, density: 1 | 0.5): PlacedProp[] {
+export function placeProps(board: GraphBoard, seed: number, density: 1 | 0.5, opts: { torii?: boolean } = {}): PlacedProp[] {
   const rng = mulberry32(seed);
   const outline = islandOutline(ISLAND_SEED);
   const ch = riverChannel();
-  const pads = Object.keys(BOARD.nodes).map((n) => padPosition(n));
+  const pads = Object.keys(board.nodes).map((n) => padPosition(board, n));
   const [tx, , tz] = TRAY.center;
   const tray = [tx - TRAY.width / 2, tz - TRAY.depth / 2, tx + TRAY.width / 2, tz + TRAY.depth / 2] as const;
   const between = (a: number, b: number) => a + (b - a) * rng();
@@ -82,14 +83,13 @@ export function placeProps(seed: number, density: 1 | 0.5): PlacedProp[] {
   };
   const apart = (p: Vec2, d: number) => spots.every(([x, z]) => Math.hypot(p[0] - x, p[1] - z) >= d);
 
-  // Signposts first: they claim their spots before anything else. Just outside the far edge of the
-  // river, level with where each fork leaves the main line.
-  for (const [node, rot] of [
-    ['a3', 0.2],
-    ['c2', -0.2],
-  ] as const) {
-    add('signpost', [padPosition(node)[0] + 0.3, ch.z0 - 0.5], GRASS_TOP, 1, rot);
-  }
+  // Landmarks first: they claim their spots before anything else. A signpost just outside the far
+  // edge of the river, level with where each fork leaves the main line.
+  Object.values(board.nodes)
+    .filter((n) => n.next.length > 1)
+    .forEach((n, i) => add('signpost', [padPosition(board, n.id)[0] + 0.3, ch.z0 - 0.5], GRASS_TOP, 1, i % 2 ? -0.2 : 0.2));
+  // The gate faces the camera across the river, behind the head of the dock.
+  if (opts.torii) add('torii', [DOCK.x1 - 0.6, ch.z0 - 1.3], GRASS_TOP, 1, 0);
 
   // Trees stand on the far bank only: from the front or the end-on camera they sit behind the pads.
   const trees: PlacedProp[] = [];
@@ -132,7 +132,7 @@ export function placeProps(seed: number, density: 1 | 0.5): PlacedProp[] {
   // Half density: every other prop of each kind (trees keep the minimum of four).
   const seen: Record<string, number> = {};
   return out.filter((p) => {
-    if (p.kind === 'signpost') return true;
+    if (p.kind === 'signpost' || p.kind === 'torii') return true;
     const k = (seen[p.kind] = (seen[p.kind] ?? -1) + 1);
     return k % 2 === 0;
   });

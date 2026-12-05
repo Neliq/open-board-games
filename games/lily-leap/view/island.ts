@@ -1,6 +1,6 @@
 import { mulberry32 } from '@obg/renderer';
-import { BOARD, FROG_COLORS } from '../src';
-import { DOCK, PAD_SIZE, TRAY, bankSlot, padPosition, tableBounds } from './layout';
+import { FROG_COLORS } from '../src';
+import { ALL_PAD_POSITIONS, DOCK, LOTUS_POSITION, PAD_SIZE, TRAY, bankSlot, tableBounds } from './layout';
 
 export { DOCK, TRAY };
 
@@ -22,11 +22,10 @@ const MARGIN = 1.2;
 const SQUARENESS = 2.6;
 const OUTLINE_POINTS = 96;
 
-/** The points the island must hold: every pad rim, the dock, the tray and the frog and dice spots. */
+/** The points the island must hold: every pad rim (of every map), the dock, the tray and the frog and dice spots. */
 function mustEnclose(): Vec2[] {
   const out: Vec2[] = [];
-  for (const n of Object.keys(BOARD.nodes)) {
-    const [x, , z] = padPosition(n);
+  for (const [x, , z] of ALL_PAD_POSITIONS) {
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
       out.push([x + Math.cos(a) * PAD_SIZE, z + Math.sin(a) * PAD_SIZE]);
@@ -91,9 +90,9 @@ export function offsetOutline(poly: Vec2[], d: number): Vec2[] {
 
 /** The rounded channel cut into the grass, from the dock to past the Lotus. */
 export function riverChannel(): { x0: number; x1: number; z0: number; z1: number; radius: number } {
-  const lotusX = padPosition(BOARD.goal)[0];
+  const lotusX = LOTUS_POSITION[0];
   let zMax = 0;
-  for (const n of Object.keys(BOARD.nodes)) zMax = Math.max(zMax, Math.abs(padPosition(n)[2]));
+  for (const [, , z] of ALL_PAD_POSITIONS) zMax = Math.max(zMax, Math.abs(z));
   const half = zMax + PAD_SIZE + 0.05;
   return { x0: DOCK.x1 - 1.0, x1: lotusX + PAD_SIZE + 0.65, z0: -half, z1: half, radius: 1.6 };
 }

@@ -19,11 +19,13 @@ import { RulesButton } from './RulesButton';
  * A running hot-seat match: 3D table, HUD, hand-off, bots and the win dialog. Browser-only
  * (it imports the three.js game views); `LocalGame` loads it with `ssr: false`.
  */
-export default function Match(p: { gameId: string; seats: Seat[]; seed: number }) {
+export default function Match(p: { gameId: string; seats: Seat[]; seed: number; map?: string }) {
   const mod = GAMES[p.gameId]!;
   const { Table, Overlay, Secret, Reveal } = mod;
   const router = useRouter();
-  const [match] = useState(() => createLocalMatch({ def: mod.def, seats: p.seats, seed: p.seed, bot: mod.bot }));
+  const [match] = useState(() =>
+    createLocalMatch({ def: mod.def, seats: p.seats, seed: p.seed, map: p.map, bot: mod.bot }),
+  );
   const st = useStore(match.store);
   useBotTurns(match, st);
   const quality = useQualitySetting();

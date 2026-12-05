@@ -24,6 +24,7 @@ export type {
   GameDefinition,
   GameEvent,
   GameManifest,
+  GameMap,
   GameOver,
   GameState,
   MoveApi,

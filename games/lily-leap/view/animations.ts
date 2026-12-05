@@ -1,6 +1,6 @@
 import type { GameEvent, GameState, PlayerId } from '@obg/engine';
 import type { NodeId } from '@obg/components/boards/graph';
-import { BOARD, ids, type FrogColor, type LilyLeapG } from '../src';
+import { START, boardOf, ids, type FrogColor, type LilyLeapG } from '../src';
 
 export type AnimPlan =
   | { kind: 'dieLift'; color: FrogColor; duration: number }
@@ -51,15 +51,15 @@ class Stacks {
   private readonly pads = new Map<NodeId, FrogColor[]>();
 
   constructor(before: GameState<LilyLeapG>) {
-    for (const n of Object.keys(BOARD.nodes)) {
-      if (n === BOARD.start) continue;
+    for (const n of Object.keys(boardOf(before).nodes)) {
+      if (n === START) continue;
       const z = before.table.zones[ids.pad(n)];
       this.pads.set(n, (z?.entities ?? []).map(colorOf));
     }
   }
 
   height(n: NodeId): number {
-    return n === BOARD.start ? 0 : (this.pads.get(n)?.length ?? 0);
+    return n === START ? 0 : (this.pads.get(n)?.length ?? 0);
   }
 
   remove(n: NodeId, frogs: FrogColor[]): void {
@@ -68,7 +68,7 @@ class Stacks {
   }
 
   place(n: NodeId, frogs: FrogColor[]): void {
-    if (n === BOARD.start) return;
+    if (n === START) return;
     this.pads.set(n, [...(this.pads.get(n) ?? []), ...frogs]);
   }
 }

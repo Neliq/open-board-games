@@ -16,6 +16,8 @@ export interface Ctx {
   turn: number;
   phase: string;
   rng: RngState;
+  /** Resolved map id; present only when the game defines `maps`. */
+  map?: string;
   gameover?: GameOver;
 }
 export interface GameState<G> {
@@ -44,10 +46,18 @@ export interface TurnOrder {
   first(players: PlayerId[], rng: Rng): PlayerId;
   next(ctx: Ctx): PlayerId;
 }
+/** A selectable board layout; ids are stable, names are for display. */
+export interface GameMap {
+  id: string;
+  name: string;
+}
 export interface GameDefinition<G, M extends Record<string, unknown>> {
   id: string;
   players: { min: number; max: number };
-  setup(a: { players: PlayerId[]; rng: Rng }): { table: Table; g: G };
+  /** Selectable maps; the first is the default. */
+  maps?: readonly GameMap[];
+  /** `map` is the resolved map id, undefined when the game has no maps. */
+  setup(a: { players: PlayerId[]; rng: Rng; map?: string }): { table: Table; g: G };
   moves: { [K in keyof M]: MoveDef<G, M[K]> };
   /** Default: a single phase 'main' allowing all moves. */
   phases?: Record<string, { moves: (keyof M)[] }>;
@@ -67,6 +77,8 @@ export interface GameManifest {
   players: { min: number; max: number };
   minutes: number;
   accent: string;
+  /** Same as `GameDefinition.maps`; the first is the default. */
+  maps?: readonly GameMap[];
 }
 
 export function defineGame<G, M extends Record<string, unknown>>(

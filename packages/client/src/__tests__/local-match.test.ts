@@ -274,3 +274,23 @@ describe('initial / reset', () => {
     expect(m.store.getState().state).toEqual(start);
   });
 });
+
+describe('maps', () => {
+  it('starts on the chosen map and keeps it across restart and reset', () => {
+    // The client only forwards the id; boards are the game's concern, so setup always builds the default one.
+    const mapped = {
+      ...lilyLeap,
+      maps: [
+        { id: 'pond', name: 'Pond' },
+        { id: 'alt', name: 'Alt' },
+      ],
+      setup: (a: Parameters<typeof lilyLeap.setup>[0]) => lilyLeap.setup({ ...a, map: undefined }),
+    };
+    const m = createLocalMatch<LilyLeapG>({ def: mapped, seats: [human('p1'), human('p2')], seed: 1, map: 'alt' });
+    expect(m.store.getState().state.ctx.map).toBe('alt');
+    m.restart(7);
+    expect(m.store.getState().state.ctx.map).toBe('alt');
+    m.reset();
+    expect(m.store.getState().state.ctx.map).toBe('alt');
+  });
+});

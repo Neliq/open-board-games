@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createScenarioMatch, validateTutorial } from '@obg/engine';
-import { BOARD } from '../board';
+import { BOARDS } from '../board';
 import { lilyLeap } from '../definition';
 import { lilyLeapTutorial } from '../tutorial.en';
 
@@ -62,7 +62,7 @@ describe('lily leap tutorial', () => {
     for (const s of steps) {
       for (const h of s.highlight ?? []) {
         if (h.startsWith('ui:') || h === 'bank') continue;
-        const ok = h.startsWith('pad:') ? h.slice(4) in BOARD.nodes : h in start.table.entities;
+        const ok = h.startsWith('pad:') ? h.slice(4) in BOARDS.river.nodes : h in start.table.entities;
         expect(ok, `${s.id}: ${h}`).toBe(true);
       }
     }

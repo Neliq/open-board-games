@@ -32,9 +32,17 @@ function allowedMoves<G>(def: AnyDef<G>, phase: string): string[] {
 
 export function createMatch<G>(
   def: AnyDef<G>,
-  o: { players: PlayerId[]; seed: number },
+  o: { players: PlayerId[]; seed: number; map?: string },
 ): GameState<G> {
   const { players, seed } = o;
+  const map = o.map ?? def.maps?.[0]?.id;
+  if (o.map !== undefined && !def.maps?.some((m) => m.id === o.map)) {
+    throw new EngineError(
+      def.maps?.length
+        ? `${def.id} has no map "${o.map}" (maps: ${def.maps.map((m) => m.id).join(', ')})`
+        : `${def.id} has no maps, got map "${o.map}"`,
+    );
+  }
   if (players.length < def.players.min || players.length > def.players.max) {
     throw new EngineError(
       `${def.id} requires ${def.players.min}-${def.players.max} players, got ${players.length}`,
@@ -43,7 +51,7 @@ export function createMatch<G>(
   if (new Set(players).size !== players.length) throw new EngineError('Duplicate player ids');
   const rngState: RngState = { kind: 'seeded', seed, cursor: 0 };
   const rng = createRng(rngState);
-  const { table, g } = def.setup({ players: [...players], rng });
+  const { table, g } = def.setup({ players: [...players], rng, map });
   const currentPlayer = orderOf(def).first([...players], rng);
   return freeze(
     {
@@ -55,6 +63,7 @@ export function createMatch<G>(
         turn: 1,
         phase: initialPhase(def),
         rng: rngState,
+        ...(map !== undefined ? { map } : {}),
       },
     },
     true,

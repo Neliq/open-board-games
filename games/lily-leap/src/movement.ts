@@ -3,7 +3,7 @@ import type { Entity, GameState, MoveApi, Table } from '@obg/engine';
 import { dieValue, type DieProps } from '@obg/components/dice';
 import { groupFrom, moveGroup } from '@obg/components/stack';
 import { backwardTargets, forwardPaths, type NodeId } from '@obg/components/boards/graph';
-import { BOARD } from './board';
+import { START, boardOf } from './board';
 import { BACK, ids, type FrogColor } from './constants';
 import type { LilyLeapG } from './state';
 
@@ -15,7 +15,7 @@ const PAD_PREFIX = 'pad:';
 /** 'bank' | pad node | 'lotus' */
 export function frogNode(t: Table, c: FrogColor): NodeId {
   const zone = zoneOf(t, ids.frog(c));
-  if (zone === ids.BANK) return BOARD.start;
+  if (zone === ids.BANK) return START;
   if (zone.startsWith(PAD_PREFIX)) return zone.slice(PAD_PREFIX.length);
   throw new EngineError(`Frog ${c} is not on the river (zone ${zone})`);
 }
@@ -32,11 +32,12 @@ export function legalPaths(s: GameState<LilyLeapG>, c: FrogColor): NodeId[][] {
   const isSunk = (n: NodeId) => sunk.has(n);
   const from = frogNode(s.table, c);
   const v = dieValue(dieOf(s.table, c));
+  const board = boardOf(s);
   if (v === BACK) {
-    if (from === BOARD.start) return [[]];
-    return backwardTargets(BOARD, from, isSunk).map((n) => [n]);
+    if (from === START) return [[]];
+    return backwardTargets(board, from, isSunk).map((n) => [n]);
   }
-  return forwardPaths(BOARD, from, v, isSunk);
+  return forwardPaths(board, from, v, isSunk);
 }
 
 export function dieAvailable(s: GameState<LilyLeapG>, c: FrogColor): boolean {
@@ -81,8 +82,8 @@ export function applyTakeDie(draft: GameState<LilyLeapG>, api: MoveApi<TakeDiePa
   if (dest === undefined) return from;
 
   const frog = ids.frog(color);
-  const group = from === BOARD.start ? [frog] : groupFrom(t, ids.pad(from), frog);
-  if (dest === BOARD.start) moveEntities(t, group, ids.BANK);
+  const group = from === START ? [frog] : groupFrom(t, ids.pad(from), frog);
+  if (dest === START) moveEntities(t, group, ids.BANK);
   else moveGroup(t, group, ids.pad(dest));
   api.emit({ type: 'GroupMoved', frogs: [...group], from, path: [...path] });
   return dest;

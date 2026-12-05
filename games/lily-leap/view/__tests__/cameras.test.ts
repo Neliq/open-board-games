@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOARD } from '../../src';
+import { BOARDS } from '../../src';
 import { CAMERA_LANDSCAPE, CAMERA_PORTRAIT, LANDSCAPE_ASPECT, PORTRAIT_FIT_WIDTH, outlineExtentNdc } from '../cameras';
 import { padPosition, tableBounds } from '../layout';
 
@@ -19,8 +19,8 @@ describe('cameras', () => {
 
   it('runs the river up the screen in portrait: camera behind the bank, looking toward the lotus', () => {
     const { position, target } = CAMERA_PORTRAIT;
-    expect(position[0]).toBeLessThan(padPosition(BOARD.start)[0]);
-    expect(target[0]).toBeLessThan(padPosition(BOARD.goal)[0]);
+    expect(position[0]).toBeLessThan(padPosition(BOARDS.river, 'bank')[0]);
+    expect(target[0]).toBeLessThan(padPosition(BOARDS.river, 'lotus')[0]);
     expect(position[2]).toBeCloseTo(target[2]);
     expect(position[1]).toBeGreaterThan(0);
   });

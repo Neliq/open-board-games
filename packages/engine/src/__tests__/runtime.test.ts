@@ -124,3 +124,38 @@ describe('rejection kinds', () => {
     if (!r.ok) expect(r.error).toMatch(/exhausted/);
   });
 });
+
+describe('maps', () => {
+  const seen: Array<string | undefined> = [];
+  const mapped = {
+    ...ticTacToe,
+    maps: [
+      { id: 'pond', name: 'Pond' },
+      { id: 'sakura', name: 'Sakura' },
+    ],
+    setup(a: Parameters<typeof ticTacToe.setup>[0]) {
+      seen.push(a.map);
+      return ticTacToe.setup(a);
+    },
+  };
+  const make = (map?: string) => createMatch(mapped, { players: ['A', 'B'], seed: 1, map });
+
+  it('defaults to the first map and passes it to setup', () => {
+    seen.length = 0;
+    expect(make().ctx.map).toBe('pond');
+    expect(seen).toEqual(['pond']);
+  });
+  it('honours an explicit map', () => {
+    seen.length = 0;
+    expect(make('sakura').ctx.map).toBe('sakura');
+    expect(seen).toEqual(['sakura']);
+  });
+  it('rejects an unknown map', () => {
+    expect(() => make('lava')).toThrow(EngineError);
+    expect(() => make('lava')).toThrow(/lava/);
+  });
+  it('rejects a map for a game without maps, and leaves ctx.map absent otherwise', () => {
+    expect(() => createMatch(ticTacToe, { players: ['A', 'B'], seed: 1, map: 'pond' })).toThrow(EngineError);
+    expect('map' in start().ctx).toBe(false);
+  });
+});

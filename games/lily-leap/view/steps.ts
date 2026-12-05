@@ -1,12 +1,12 @@
 import { Quaternion, type Group } from 'three';
 import { stackOffset } from '@obg/components/stack/layout';
-import type { NodeId } from '@obg/components/boards/graph';
+import type { GraphBoard, NodeId } from '@obg/components/boards/graph';
 import { ease, hashSeed, hopArc, type AnimStep, type CameraPreset, type Vec3 } from '@obg/renderer';
-import { BOARD, FROG_COLORS, type FrogColor } from '../src';
+import { FROG_COLORS, GOAL, START, type FrogColor } from '../src';
 import type { AnimPlan } from './animations';
 import { LOTUS_CAMERA } from './cameras';
 import { riderDelay, riderWobble, squash, tumble, type BurstKind } from './choreography';
-import { FROG_HEIGHT, bankSlot, padPosition, poolSlot } from './layout';
+import { FROG_HEIGHT, LOTUS_POSITION, bankSlot, padPosition, poolSlot } from './layout';
 
 const HOP_HEIGHT = 0.7;
 const WASH_HEIGHT = 0.25;
@@ -23,6 +23,8 @@ export const NO_FX: Fx = { sinking: [], reroll: null };
 
 /** What the steps may touch in the scene. */
 export interface Handles {
+  /** The board the batch is played on. */
+  board: GraphBoard;
   frog(c: FrogColor): Group | null;
   die(c: FrogColor): Group | null;
   sinkingPad(n: NodeId): Group | null;
@@ -43,9 +45,9 @@ const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const smooth = (x: number) => ease.inOutCubic(clamp01(x));
 
 /** Target of the `i`-th frog of a group landing on `to` above `baseIndex` others. */
-function landing(c: FrogColor, to: NodeId, baseIndex: number, i: number): Vec3 {
-  if (to === BOARD.start) return bankSlot(c);
-  const [x, y, z] = padPosition(to);
+function landing(board: GraphBoard, c: FrogColor, to: NodeId, baseIndex: number, i: number): Vec3 {
+  if (to === START) return bankSlot(c);
+  const [x, y, z] = padPosition(board, to);
   return [x, y + stackOffset(baseIndex + i, FROG_HEIGHT), z];
 }
 
@@ -65,7 +67,7 @@ function settleFrog(g: Group): void {
 function moveStep(h: Handles, plan: Extract<AnimPlan, { kind: 'hop' | 'wash' }>): AnimStep {
   const hop = plan.kind === 'hop';
   const height = hop ? HOP_HEIGHT : WASH_HEIGHT;
-  const ends = plan.frogs.map((c, i) => landing(c, plan.to, plan.baseIndex, i));
+  const ends = plan.frogs.map((c, i) => landing(h.board, c, plan.to, plan.baseIndex, i));
   const lags = plan.frogs.map((_, i) => (hop ? riderDelay(i) : 0));
   const span = Math.max(1e-3, plan.duration - (lags.at(-1) ?? 0));
   let starts: Vec3[] | null = null;
@@ -86,7 +88,7 @@ function moveStep(h: Handles, plan: Extract<AnimPlan, { kind: 'hop' | 'wash' }>)
           const dz = e[2] - s[2];
           if (Math.hypot(dx, dz) > 1e-3) for (const c of plan.frogs) h.frog(c)?.rotation.set(0, Math.atan2(-dz, dx), 0);
         }
-        if (!hop) h.burst('wave', padPosition(plan.from), plan.to === BOARD.start ? bankSlot(plan.frogs[0]!) : padPosition(plan.to));
+        if (!hop) h.burst('wave', padPosition(h.board, plan.from), plan.to === START ? bankSlot(plan.frogs[0]!) : padPosition(h.board, plan.to));
       }
       const now = t * plan.duration;
       plan.frogs.forEach((c, i) => {
@@ -111,8 +113,8 @@ function moveStep(h: Handles, plan: Extract<AnimPlan, { kind: 'hop' | 'wash' }>)
       });
       if (hop && !landed && (t >= 1 || now >= span)) {
         landed = true;
-        if (plan.to !== BOARD.start) {
-          const at = padPosition(plan.to);
+        if (plan.to !== START) {
+          const at = padPosition(h.board, plan.to);
           h.burst('splash', at);
           h.burst('ripple', at);
           h.impact(plan.to);
@@ -146,13 +148,13 @@ export function toSteps(plans: AnimPlan[], h: Handles): AnimStep[] {
       }
       case 'hop':
       case 'wash':
-        if (plan.to === BOARD.goal) plan.frogs.forEach((c) => atGoal.add(c));
+        if (plan.to === GOAL) plan.frogs.forEach((c) => atGoal.add(c));
         return moveStep(h, plan);
       case 'sink': {
         // Tilts first, bubbles rise, then the stone and pad slip under and the water rings close.
         let started = false;
         let rippled = false;
-        const at = padPosition(plan.node);
+        const at = padPosition(h.board, plan.node);
         return {
           duration: plan.duration,
           run(t) {
@@ -220,10 +222,10 @@ export function toSteps(plans: AnimPlan[], h: Handles): AnimStep[] {
               flair = !h.reduced();
               bases = frogs.map((c) => {
                 const g = h.frog(c);
-                return g ? { at: posOf(g), yaw: g.rotation.y } : { at: padPosition(BOARD.goal), yaw: 0 };
+                return g ? { at: posOf(g), yaw: g.rotation.y } : { at: LOTUS_POSITION, yaw: 0 };
               });
               if (flair) h.camera(LOTUS_CAMERA);
-              h.burst(flair ? 'confetti' : 'sparkle', padPosition(BOARD.goal));
+              h.burst(flair ? 'confetti' : 'sparkle', LOTUS_POSITION);
             }
             h.lotusGlow(t >= 1 ? 0 : smooth(t / 0.25) * (1 - smooth((t - 0.75) / 0.25)));
             if (flair && !returned && t >= 0.7) {

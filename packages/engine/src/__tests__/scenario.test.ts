@@ -51,3 +51,10 @@ describe('scenarios', () => {
     expect(run).toThrow(/cell occupied/);
   });
 });
+
+describe('scenario maps', () => {
+  it('passes the map through to createMatch', () => {
+    const def = { ...ticTacToe, maps: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }] };
+    expect(createScenarioMatch(def, { id: 'm', players: ['a', 'b'], map: 'b' }).ctx.map).toBe('b');
+  });
+});
