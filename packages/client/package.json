@@ -1,0 +1,19 @@
+{
+  "name": "@obg/client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@obg/engine": "workspace:*",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@obg/lily-leap": "workspace:*"
+  }
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyMove, createMatch, enumerateLegal, EngineError, type GameState } from '../index.js';
-import { ticTacToe, type TttG } from './tictactoe.fixture.js';
+import { applyMove, createMatch, enumerateLegal, EngineError, type GameState } from '../index';
+import { ticTacToe, type TttG } from './tictactoe.fixture';
 
 const start = (): GameState<TttG> => createMatch(ticTacToe, { players: ['A', 'B'], seed: 1 });
 const other = (s: GameState<TttG>): string => (s.ctx.currentPlayer === 'A' ? 'B' : 'A');

@@ -7,9 +7,9 @@ export type {
   Visibility,
   Zone,
   ZoneId,
-} from './types.js';
-export type { Rng, RngState } from './rng.js';
-export { createRng } from './rng.js';
+} from './types';
+export type { Rng, RngState } from './rng';
+export { createRng } from './rng';
 export {
   EngineError,
   addEntity,
@@ -18,21 +18,23 @@ export {
   entitiesIn,
   moveEntities,
   zoneOf,
-} from './table.js';
+} from './table';
 export type {
   Ctx,
   GameDefinition,
   GameEvent,
+  GameManifest,
   GameOver,
   GameState,
   MoveApi,
   MoveDef,
   TurnOrder,
-} from './game.js';
-export { defineGame } from './game.js';
-export { turnOrder } from './turn-order.js';
-export type { MoveRequest, MoveResult } from './runtime.js';
-export { applyMove, createMatch, enumerateLegal } from './runtime.js';
-export { redactForViewer } from './views.js';
-export type { Scenario } from './scenario.js';
-export { createScenarioMatch, runScript } from './scenario.js';
+} from './game';
+export { defineGame } from './game';
+export { turnOrder } from './turn-order';
+export type { MoveRequest, MoveResult } from './runtime';
+export { applyMove, createMatch, enumerateLegal } from './runtime';
+export { redactForViewer } from './views';
+export type { Scenario } from './scenario';
+export { createScenarioMatch, runScript } from './scenario';
+export type { BotFn, Seat, SeatKind } from './seats';

@@ -1,6 +1,6 @@
 import type { z } from 'zod';
-import type { Rng, RngState } from './rng.js';
-import type { PlayerId, Table } from './types.js';
+import type { Rng, RngState } from './rng';
+import type { PlayerId, Table } from './types';
 
 export interface GameEvent {
   type: string;
@@ -57,6 +57,16 @@ export interface GameDefinition<G, M extends Record<string, unknown>> {
   /** Checked after every move. */
   endIf?(s: GameState<G>): GameOver | undefined;
   playerView?(s: GameState<G>, viewer: PlayerId | 'spectator'): GameState<G>;
+}
+
+/** Static catalogue entry describing a game; pure data, usable by generic UI. */
+export interface GameManifest {
+  id: string;
+  name: string;
+  tagline: string;
+  players: { min: number; max: number };
+  minutes: number;
+  accent: string;
 }
 
 export function defineGame<G, M extends Record<string, unknown>>(

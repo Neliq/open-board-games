@@ -1,9 +1,9 @@
 import { freeze, produce } from 'immer';
-import type { GameDefinition, GameEvent, GameOver, GameState, MoveApi } from './game.js';
-import { createRng, type RngState } from './rng.js';
-import { EngineError } from './table.js';
-import { turnOrder } from './turn-order.js';
-import type { PlayerId } from './types.js';
+import type { GameDefinition, GameEvent, GameOver, GameState, MoveApi } from './game';
+import { createRng, type RngState } from './rng';
+import { EngineError } from './table';
+import { turnOrder } from './turn-order';
+import type { PlayerId } from './types';
 
 export type MoveRequest = { move: string; payload: unknown };
 export type MoveResult<G> =

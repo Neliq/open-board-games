@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addEntity, addZone, createTable, type GameState } from '../index.js';
-import { redactForViewer } from '../views.js';
+import { addEntity, addZone, createTable, type GameState } from '../index';
+import { redactForViewer } from '../views';
 
 function make(): GameState<{ n: number }> {
   const table = createTable();

@@ -1,0 +1,220 @@
+import { enumerateLegal, type GameState } from '@obg/engine';
+import { chooseBotMove, lilyLeap, type LilyLeapG } from '@obg/lily-leap';
+import { describe, expect, it } from 'vitest';
+import type { Seat } from '@obg/engine';
+import { createLocalMatch, type LocalMatch } from '../local-match';
+
+const human = (id: string): Seat => ({ id, name: id, kind: 'human' });
+const bot = (id: string): Seat => ({ id, name: id, kind: 'bot' });
+const COLORS = ['green', 'blue', 'yellow', 'red', 'purple'];
+
+function make(seats: Seat[], seed = 1, animate = true) {
+  return createLocalMatch<LilyLeapG>({ def: lilyLeap, seats, seed, bot: chooseBotMove, animate });
+}
+
+function roleIdsIn(json: string): string[] {
+  return COLORS.map((c) => `role:${c}`).filter((r) => json.includes(r));
+}
+
+function ownRoles(s: GameState<LilyLeapG>, p: string): string[] {
+  return s.table.zones[`secret:${p}`]?.entities ?? [];
+}
+
+function legalFirst(m: LocalMatch<LilyLeapG>) {
+  const { state } = m.store.getState();
+  return enumerateLegal(lilyLeap, state, state.ctx.currentPlayer)[0]!;
+}
+
+function setupSolo(animate = true) {
+  // 1 human + 2 bots; make sure the human is current by scanning seeds
+  for (let seed = 1; seed < 50; seed++) {
+    const m = make([human('p1'), bot('p2'), bot('p3')], seed, animate);
+    if (m.store.getState().state.ctx.currentPlayer === 'p1') return m;
+  }
+  throw new Error('no seed with p1 first');
+}
+
+describe('submit / pending / finishAnimation', () => {
+  it('sets pending without changing state, then commits on finishAnimation', () => {
+    const m = setupSolo();
+    const before = m.store.getState().state;
+    const res = m.submit(legalFirst(m));
+    expect(res.ok).toBe(true);
+    const s = m.store.getState();
+    expect(s.pending).not.toBeNull();
+    expect(s.state).toBe(before);
+    m.finishAnimation();
+    const after = m.store.getState();
+    expect(after.pending).toBeNull();
+    expect(after.state).not.toBe(before);
+  });
+
+  it('commits immediately with animate:false', () => {
+    const m = setupSolo(false);
+    const before = m.store.getState().state;
+    expect(m.submit(legalFirst(m)).ok).toBe(true);
+    expect(m.store.getState().pending).toBeNull();
+    expect(m.store.getState().state).not.toBe(before);
+  });
+});
+
+describe('[RF1] busy rejection', () => {
+  const busy = { ok: false, kind: 'illegal', error: 'busy' };
+
+  it('rejects while pending', () => {
+    const m = setupSolo();
+    const req = legalFirst(m);
+    m.submit(req);
+    const snap = m.store.getState();
+    expect(m.submit(req)).toEqual(busy);
+    expect(m.store.getState().state).toBe(snap.state);
+    expect(m.store.getState().pending).toBe(snap.pending);
+  });
+
+  it('rejects while handoff is set', () => {
+    const m = make([human('p1'), human('p2')], 1);
+    expect(m.store.getState().handoff).not.toBeNull();
+    const snap = m.store.getState();
+    expect(m.submit(legalFirst(m))).toEqual(busy);
+    expect(m.store.getState().state).toBe(snap.state);
+    expect(m.store.getState().pending).toBeNull();
+  });
+
+  it('rejects when the current seat is a bot', () => {
+    let m: LocalMatch<LilyLeapG> | undefined;
+    for (let seed = 1; seed < 50 && !m; seed++) {
+      const c = make([human('p1'), bot('p2'), bot('p3')], seed);
+      if (c.store.getState().state.ctx.currentPlayer !== 'p1') m = c;
+    }
+    const snap = m!.store.getState();
+    expect(m!.submit(legalFirst(m!))).toEqual(busy);
+    expect(m!.store.getState().state).toBe(snap.state);
+    expect(m!.store.getState().pending).toBeNull();
+  });
+
+  it('rejects after game over', () => {
+    const m = make([bot('a'), bot('b'), bot('c'), bot('d')], 7, false);
+    for (let i = 0; i < 500 && !m.store.getState().state.ctx.gameover; i++) m.runBotTurn();
+    expect(m.store.getState().state.ctx.gameover).toBeTruthy();
+    const snap = m.store.getState();
+    expect(m.submit({ move: 'takeDie', payload: {} })).toEqual(busy);
+    expect(m.store.getState().state).toBe(snap.state);
+  });
+
+  it('illegal payload sets lastError and keeps state', () => {
+    const m = setupSolo();
+    const snap = m.store.getState();
+    const res = m.submit({ move: 'takeDie', payload: { nope: true } });
+    expect(res.ok).toBe(false);
+    expect(m.store.getState().lastError).toBeTruthy();
+    expect(m.store.getState().state).toBe(snap.state);
+    expect(m.store.getState().pending).toBeNull();
+  });
+});
+
+describe('[RF2] redacted views', () => {
+  it('shows only the active seat role after hand-off, nothing before', () => {
+    const m = make([human('p1'), human('p2'), human('p3')], 3);
+    const st = m.store.getState();
+    const active = st.state.ctx.currentPlayer;
+    expect(st.handoff).toBe(active);
+    expect(st.viewer).toBe('spectator');
+    expect(roleIdsIn(JSON.stringify(m.view()))).toEqual([]);
+
+    m.confirmHandoff();
+    expect(m.store.getState().viewer).toBe(active);
+    expect(m.store.getState().handoff).toBeNull();
+    const full = m.store.getState().state;
+    const mine = ownRoles(full, active);
+    const others = ['p1', 'p2', 'p3']
+      .filter((p) => p !== active)
+      .flatMap((p) => ownRoles(full, p));
+    expect(mine.length).toBeGreaterThan(0);
+    const json = JSON.stringify(m.view());
+    for (const r of mine) expect(json).toContain(r);
+    for (const r of others) expect(json).not.toContain(r);
+  });
+
+  it('viewFor returns a per-player redacted view', () => {
+    const m = make([human('p1'), human('p2')], 2);
+    const full = m.store.getState().state;
+    const json = JSON.stringify(m.viewFor('p2'));
+    for (const r of ownRoles(full, 'p2')) expect(json).toContain(r);
+    for (const r of ownRoles(full, 'p1')) expect(json).not.toContain(r);
+  });
+});
+
+describe('[RF3] hand-off and bots', () => {
+  it('all-bot game finishes, never hands off, and reveals all roles at the end', () => {
+    const m = make([bot('a'), bot('b'), bot('c'), bot('d')], 7);
+    let i = 0;
+    for (; i < 500 && !m.store.getState().state.ctx.gameover; i++) {
+      expect(m.store.getState().handoff).toBeNull();
+      m.runBotTurn();
+      m.finishAnimation();
+      expect(m.store.getState().handoff).toBeNull();
+    }
+    const st = m.store.getState();
+    expect(st.state.ctx.gameover).toBeTruthy();
+    expect(st.viewer).toBe('spectator');
+    expect(roleIdsIn(JSON.stringify(m.view())).length).toBe(5);
+    expect(m.canAct()).toBe(false);
+    expect(m.runBotTurn()).toBeNull();
+  });
+
+  it('1 human + 2 bots never triggers a hand-off', () => {
+    const m = make([human('p1'), bot('p2'), bot('p3')], 5);
+    let handoffs = 0;
+    for (let i = 0; i < 2000 && !m.store.getState().state.ctx.gameover; i++) {
+      if (m.store.getState().handoff) handoffs++;
+      if (m.canAct()) {
+        const { state } = m.store.getState();
+        const req = enumerateLegal(lilyLeap, state, state.ctx.currentPlayer)[0]!;
+        expect(m.submit(req).ok).toBe(true);
+      } else if (!m.runBotTurn()) break;
+      m.finishAnimation();
+    }
+    expect(m.store.getState().state.ctx.gameover).toBeTruthy();
+    expect(handoffs).toBe(0);
+  });
+
+  it('2 humans: hand-off is set exactly when the human to move changes', () => {
+    const m = make([human('p1'), human('p2')], 4);
+    let last: string | null = null;
+    for (let i = 0; i < 2000 && !m.store.getState().state.ctx.gameover; i++) {
+      const st = m.store.getState();
+      const cur = st.state.ctx.currentPlayer;
+      expect(st.handoff).toBe(cur !== last ? cur : null);
+      if (st.handoff) m.confirmHandoff();
+      last = cur;
+      expect(m.canAct()).toBe(true);
+      const req = enumerateLegal(lilyLeap, m.store.getState().state, cur)[0]!;
+      expect(m.submit(req).ok).toBe(true);
+      m.finishAnimation();
+    }
+    expect(m.store.getState().state.ctx.gameover).toBeTruthy();
+    expect(m.store.getState().viewer).toBe('spectator');
+  });
+});
+
+describe('determinism and restart', () => {
+  const run = (seed: number) => {
+    const m = make([bot('a'), bot('b'), bot('c')], seed, false);
+    for (let i = 0; i < 500 && !m.store.getState().state.ctx.gameover; i++) m.runBotTurn();
+    return m;
+  };
+
+  it('same seed gives identical final states', () => {
+    expect(run(11).store.getState().state).toEqual(run(11).store.getState().state);
+  });
+
+  it('restart re-seeds the match and clears pending/errors', () => {
+    const m = run(11);
+    m.restart(12);
+    const st = m.store.getState();
+    expect(st.pending).toBeNull();
+    expect(st.lastError).toBeNull();
+    expect(st.state.ctx.gameover).toBeUndefined();
+    expect(st.state).toEqual(make([bot('a'), bot('b'), bot('c')], 12, false).store.getState().state);
+  });
+});

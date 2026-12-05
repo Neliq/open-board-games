@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { addEntity, addZone, createTable, defineGame, entitiesIn, type GameState } from '../index.js';
+import { addEntity, addZone, createTable, defineGame, entitiesIn, type GameState } from '../index';
 
 export interface TttG {
   marks: number;

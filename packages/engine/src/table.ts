@@ -1,4 +1,4 @@
-import type { Entity, EntityId, Position, Table, Zone, ZoneId } from './types.js';
+import type { Entity, EntityId, Position, Table, Zone, ZoneId } from './types';
 
 export class EngineError extends Error {
   constructor(message: string) {

@@ -1,8 +1,8 @@
 import { produce } from 'immer';
-import type { GameDefinition, GameEvent, GameState } from './game.js';
-import { applyMove, createMatch } from './runtime.js';
-import { EngineError } from './table.js';
-import type { PlayerId } from './types.js';
+import type { GameDefinition, GameEvent, GameState } from './game';
+import { applyMove, createMatch } from './runtime';
+import { EngineError } from './table';
+import type { PlayerId } from './types';
 
 export interface Scenario<G> {
   id: string;

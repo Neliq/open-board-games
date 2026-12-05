@@ -1,0 +1,141 @@
+import {
+  applyMove,
+  createMatch,
+  createRng,
+  redactForViewer,
+  type BotFn,
+  type GameDefinition,
+  type GameEvent,
+  type GameState,
+  type MoveRequest,
+  type MoveResult,
+  type PlayerId,
+  type RngState,
+  type Seat,
+} from '@obg/engine';
+import { createStore, type StoreApi } from 'zustand/vanilla';
+import { needsHandoff } from './handoff';
+
+export interface LocalMatchState<G> {
+  /** Full authoritative state (never render this directly). */
+  state: GameState<G>;
+  /** Move applied by the engine but still being animated. */
+  pending: { events: GameEvent[]; next: GameState<G> } | null;
+  /** Whose view the UI may render. */
+  viewer: PlayerId | 'spectator';
+  /** Seat waiting for "tap to continue". */
+  handoff: PlayerId | null;
+  lastError: string | null;
+  seats: Seat[];
+}
+
+export interface LocalMatch<G> {
+  store: StoreApi<LocalMatchState<G>>;
+  view(): GameState<G>;
+  viewFor(p: PlayerId): GameState<G>;
+  canAct(): boolean;
+  submit(req: MoveRequest): MoveResult<G>;
+  finishAnimation(): void;
+  confirmHandoff(): void;
+  runBotTurn(): MoveResult<G> | null;
+  restart(seed: number): void;
+}
+
+const BUSY = { ok: false, kind: 'illegal', error: 'busy' } as const;
+
+export function createLocalMatch<G>(o: {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  def: GameDefinition<G, any>;
+  seats: Seat[];
+  seed: number;
+  bot?: BotFn<G>;
+  animate?: boolean;
+}): LocalMatch<G> {
+  const { def, seats, bot } = o;
+  const animate = o.animate ?? true;
+  const players = seats.map((s) => s.id);
+  const seatOf = (p: PlayerId) => seats.find((s) => s.id === p);
+
+  let lastHuman: PlayerId | null = null;
+  let botRng: RngState = { kind: 'seeded', seed: o.seed ^ 0x5eed, cursor: 0 };
+
+  const viewOf = (s: GameState<G>, viewer: PlayerId | 'spectator'): GameState<G> =>
+    def.playerView ? def.playerView(s, viewer) : redactForViewer(s, viewer);
+
+  /** Viewer/handoff for a freshly committed state; updates `lastHuman`. */
+  function turnInfo(s: GameState<G>): Pick<LocalMatchState<G>, 'viewer' | 'handoff'> {
+    if (s.ctx.gameover) return { viewer: 'spectator', handoff: null };
+    const cur = s.ctx.currentPlayer;
+    if (seatOf(cur)?.kind !== 'human') return { viewer: 'spectator', handoff: null };
+    if (needsHandoff(seats, lastHuman, cur)) return { viewer: 'spectator', handoff: cur };
+    lastHuman = cur;
+    return { viewer: cur, handoff: null };
+  }
+
+  const initial = createMatch(def, { players, seed: o.seed });
+  const store = createStore<LocalMatchState<G>>(() => ({
+    state: initial,
+    pending: null,
+    lastError: null,
+    seats,
+    ...turnInfo(initial),
+  }));
+
+  function commit(next: GameState<G>) {
+    store.setState({ state: next, pending: null, lastError: null, ...turnInfo(next) });
+  }
+
+  function apply(player: PlayerId, req: MoveRequest): MoveResult<G> {
+    const res = applyMove(def, store.getState().state, player, req);
+    if (!res.ok) {
+      store.setState({ lastError: res.error });
+      return res;
+    }
+    if (animate) store.setState({ pending: { events: res.events, next: res.state }, lastError: null });
+    else commit(res.state);
+    return res;
+  }
+
+  function canAct(): boolean {
+    const st = store.getState();
+    if (st.pending || st.handoff || st.state.ctx.gameover) return false;
+    return seatOf(st.state.ctx.currentPlayer)?.kind === 'human';
+  }
+
+  return {
+    store,
+    view: () => {
+      const st = store.getState();
+      return viewOf(st.state, st.viewer);
+    },
+    viewFor: (p) => viewOf(store.getState().state, p),
+    canAct,
+    submit(req) {
+      if (!canAct()) return BUSY;
+      return apply(store.getState().state.ctx.currentPlayer, req);
+    },
+    finishAnimation() {
+      const { pending } = store.getState();
+      if (pending) commit(pending.next);
+    },
+    confirmHandoff() {
+      const { handoff } = store.getState();
+      if (!handoff) return;
+      lastHuman = handoff;
+      store.setState({ viewer: handoff, handoff: null });
+    },
+    runBotTurn() {
+      const st = store.getState();
+      if (!bot || st.pending || st.state.ctx.gameover) return null;
+      const cur = st.state.ctx.currentPlayer;
+      if (seatOf(cur)?.kind !== 'bot') return null;
+      return apply(cur, bot(st.state, cur, createRng(botRng)));
+    },
+    restart(seed) {
+      lastHuman = null;
+      botRng = { kind: 'seeded', seed: seed ^ 0x5eed, cursor: 0 };
+      const next = createMatch(def, { players, seed });
+      store.setState({ state: next, pending: null, lastError: null, ...turnInfo(next) });
+    },
+  };
+}

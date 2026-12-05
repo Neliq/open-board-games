@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { EngineError } from '../table.js';
-import { createRng, type RngState } from '../rng.js';
+import { EngineError } from '../table';
+import { createRng, type RngState } from '../rng';
 
 describe('seeded rng', () => {
   it('same seed gives same 20 ints', () => {
