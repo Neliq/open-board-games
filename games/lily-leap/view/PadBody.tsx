@@ -178,7 +178,7 @@ export function PadBody(p: PadBodyProps) {
           <mesh
             geometry={chipGeometry()}
             material={chipMaterial()}
-            position={[Math.sin(chipAngle) * 0.84, STONE_TOP - 0.03, Math.cos(chipAngle) * 0.84]}
+            position={[Math.sin(chipAngle) * 0.74, STONE_TOP - 0.035, Math.cos(chipAngle) * 0.74]}
             rotation={[0, chipAngle, 0.2]}
           />
         )}

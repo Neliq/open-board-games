@@ -12,8 +12,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Colors baked into the merged geometries (their materials use vertex colors). */
 export const COLORS = {
-  stoneSide: '#a3aaa1',
-  stoneMoss: '#82b062',
+  stoneSide: '#8d948c',
+  stoneMoss: '#6f9a55',
+  stoneTop: '#aeb5ac',
   padBase: '#4f9a3c',
   padTop: '#6cbf4e',
   vein: '#8fd46a',
@@ -29,7 +30,7 @@ export const NOTCH = 0.55;
 export const PAD_RADIUS = 0.58;
 export const PAD_SURFACE = 0.2;
 /** Top of the stepping stone the pad rests on. */
-export const STONE_TOP = 0.17;
+export const STONE_TOP = 0.185;
 
 function paint(g: BufferGeometry, hex: string): BufferGeometry {
   const c = new Color(hex);
@@ -52,13 +53,20 @@ let stone: BufferGeometry | undefined;
 export function stoneGeometry(): BufferGeometry {
   if (!stone) {
     const g = new CylinderGeometry(0.9, 0.97, 0.29, 6);
-    g.translate(0, STONE_TOP - 0.145, 0);
+    g.translate(0, STONE_TOP - 0.16, 0);
     const pos = g.getAttribute('position');
     const normal = g.getAttribute('normal');
     const colors = new Float32Array(pos.count * 3);
     const side = new Color(COLORS.stoneSide);
     const moss = new Color(COLORS.stoneMoss);
-    for (let i = 0; i < pos.count; i++) (normal.getY(i) > 0.9 ? moss : side).toArray(colors, i * 3);
+    const top = new Color(COLORS.stoneTop);
+    for (let i = 0; i < pos.count; i++) {
+      // Grey slab; moss only creeps onto two of the six top corners.
+      const onTop = normal.getY(i) > 0.9;
+      const corner = Math.atan2(pos.getX(i), pos.getZ(i));
+      const mossy = onTop && Math.hypot(pos.getX(i), pos.getZ(i)) > 0.5 && Math.round(corner / (Math.PI / 3)) % 3 === 0;
+      (mossy ? moss : onTop ? top : side).toArray(colors, i * 3);
+    }
     g.setAttribute('color', new Float32BufferAttribute(colors, 3));
     stone = g;
   }
