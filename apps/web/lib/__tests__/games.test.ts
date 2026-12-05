@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CATALOG, findManifest } from '../games';
+import { CATALOG, findManifest, findRuleBook } from '../games';
 import { GAMES } from '../game-modules';
 
 describe('game registry', () => {
@@ -11,5 +11,10 @@ describe('game registry', () => {
   it('finds manifests by id', () => {
     expect(findManifest('lily-leap')?.name).toBe('Lily Leap');
     expect(findManifest('nope')).toBeUndefined();
+  });
+
+  it('finds rulebooks by id', () => {
+    expect(findRuleBook('lily-leap')?.sections.length).toBe(6);
+    expect(findRuleBook('nope')).toBeUndefined();
   });
 });

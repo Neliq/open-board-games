@@ -227,6 +227,9 @@ importers:
       '@obg/renderer':
         specifier: workspace:*
         version: link:../../packages/renderer
+      '@obg/rules':
+        specifier: workspace:*
+        version: link:../../packages/rules
       '@obg/ui':
         specifier: workspace:*
         version: link:../../packages/ui

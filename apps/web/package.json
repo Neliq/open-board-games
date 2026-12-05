@@ -15,6 +15,7 @@
     "@obg/engine": "workspace:*",
     "@obg/lily-leap": "workspace:*",
     "@obg/renderer": "workspace:*",
+    "@obg/rules": "workspace:*",
     "@obg/ui": "workspace:*",
     "@react-three/drei": "^10.7.0",
     "@react-three/fiber": "^9.8.0",

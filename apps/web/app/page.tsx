@@ -25,9 +25,15 @@ export default function HomePage() {
               <CardContent className="text-sm text-muted-foreground">
                 {strings.formatMeta(game.players.min, game.players.max, game.minutes)}
               </CardContent>
-              <CardFooter>
+              <CardFooter className="flex flex-wrap gap-2">
                 <Button asChild>
                   <Link href={`/play/local/${game.id}`}>{strings.play}</Link>
+                </Button>
+                <Button asChild variant="secondary">
+                  <Link href={`/learn/${game.id}`}>{strings.learn}</Link>
+                </Button>
+                <Button asChild variant="outline">
+                  <Link href={`/games/${game.id}/rules`}>{strings.howToPlay}</Link>
                 </Button>
               </CardFooter>
             </Card>
