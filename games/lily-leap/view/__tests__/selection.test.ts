@@ -119,8 +119,13 @@ describe('sceneHighlights', () => {
     expect([...r.dice]).toEqual(['blue']);
     expect([...r.pads]).toEqual([['a2', 'destination']]);
   });
+  it('maps the bank id', () => {
+    expect(sceneHighlights(['bank']).bank).toBe(true);
+    expect(sceneHighlights(['pad:a1']).bank).toBe(false);
+  });
   it('is empty for undefined', () => {
     const r = sceneHighlights(undefined);
     expect(r.frogs.size + r.dice.size + r.pads.size).toBe(0);
+    expect(r.bank).toBe(false);
   });
 });

@@ -45,7 +45,7 @@ describe('LilyLeapScene highlight', () => {
     await lit.unmount();
   });
 
-  it.each(['die:blue', 'pad:a1'])('%s alone shows a highlight ring with input off', async (id) => {
+  it.each(['die:blue', 'pad:a1', 'bank'])('%s alone shows a highlight ring with input off', async (id) => {
     const { v0 } = firstHop();
     const rings = (hl?: string[]) =>
       ReactThreeTestRenderer.create(

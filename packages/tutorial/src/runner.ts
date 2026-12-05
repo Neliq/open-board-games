@@ -40,7 +40,8 @@ export interface TutorialRunner<G> {
   submit(req: MoveRequest): MoveResult<G>;
   /** Continue past a 'click' step. */
   next(): void;
-  onAnimationsDone(): void;
+  /** `run` is the run the finished animation belonged to; a stale one (before a restart or skip) is ignored. */
+  onAnimationsDone(run?: number): void;
   /** Plays the next scripted opponent move (the 'opponents' phase, nothing pending). */
   runOpponentTurn(): MoveResult<G> | null;
   restart(): void;
@@ -138,8 +139,9 @@ export function createTutorialRunner<G>(o: {
       queue = [...(current.opponentMoves ?? [])];
       afterStep();
     },
-    onAnimationsDone() {
-      const { phase } = store.getState();
+    onAnimationsDone(run) {
+      const { phase, run: current } = store.getState();
+      if (run !== undefined && run !== current) return;
       if (phase !== 'animating' && phase !== 'opponents') return;
       if (!match.store.getState().pending) return;
       match.finishAnimation();

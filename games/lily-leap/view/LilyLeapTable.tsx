@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import type { Group } from 'three';
+import { DoubleSide, type Group } from 'three';
 import type { DieProps } from '@obg/components/dice';
 import { Die } from '@obg/components/dice/view';
 import { HexBoard } from '@obg/components/boards/graph/view';
@@ -320,6 +320,7 @@ export function LilyLeapScene(p: LilyLeapSceneProps) {
         {...(inputOn ? { onPadClick: pickPad } : {})}
       />
       <LotusFlower />
+      {glow.bank && <BankGlow />}
       {fx.sinking.map((n) => (
         <SinkingPad key={n} node={n} register={registerSink} />
       ))}
@@ -388,6 +389,17 @@ function River() {
         <meshStandardMaterial color="#efe4c8" roughness={1} />
       </mesh>
     </group>
+  );
+}
+
+/** A glowing ring around the bank frogs; coaching only, it takes no clicks. */
+function BankGlow() {
+  const half = Math.abs(bankSlot('purple')[2]) + 0.7;
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[bankSlot('green')[0], BANK_Y + 0.03, 0]} scale={[1.1, half, 1]}>
+      <ringGeometry args={[0.85, 1, 48]} />
+      <meshStandardMaterial color="#ffd54a" emissive="#ffd54a" emissiveIntensity={0.6} side={DoubleSide} />
+    </mesh>
   );
 }
 

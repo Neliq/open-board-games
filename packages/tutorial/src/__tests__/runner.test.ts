@@ -179,6 +179,23 @@ describe('createTutorialRunner', () => {
     expect(r.submit(place(0)).ok).toBe(true);
   });
 
+  it('[RF2] a stale onAnimationsDone(run) from a cancelled run cannot finish the new run', () => {
+    const r = make();
+    r.next();
+    r.submit(place(0));
+    const oldRun = r.store.getState().run;
+    r.restart();
+    r.next();
+    expect(r.submit(place(0)).ok).toBe(true);
+    expect(r.store.getState().phase).toBe('animating');
+    r.onAnimationsDone(oldRun);
+    expect(r.store.getState().phase).toBe('animating');
+    expect(r.match.store.getState().pending).not.toBeNull();
+    r.onAnimationsDone(r.store.getState().run);
+    expect(r.store.getState().phase).toBe('opponents');
+    expect(r.match.store.getState().pending).toBeNull();
+  });
+
   it('[RF2] restart mid-opponent-turn drops the queued opponent moves', () => {
     const r = make();
     r.next();

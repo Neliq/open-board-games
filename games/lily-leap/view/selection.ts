@@ -75,14 +75,20 @@ export interface SceneHighlights {
   frogs: Set<FrogColor>;
   dice: Set<FrogColor>;
   pads: Map<NodeId, HighlightKind>;
+  /** The river bank (a zone, not a pad). */
+  bank: boolean;
 }
 
 const isFrogColor = (s: string): s is FrogColor => (FROG_COLORS as readonly string[]).includes(s);
 
-/** Splits entity ids (`frog:<c>`, `die:<c>`, `pad:<n>`) into what the scene should glow; unknown ids are ignored. */
+/** Splits entity ids (`frog:<c>`, `die:<c>`, `pad:<n>`, `bank`) into what the scene should glow; unknown ids are ignored. */
 export function sceneHighlights(entityIds: readonly string[] | undefined): SceneHighlights {
-  const out: SceneHighlights = { frogs: new Set(), dice: new Set(), pads: new Map() };
+  const out: SceneHighlights = { frogs: new Set(), dice: new Set(), pads: new Map(), bank: false };
   for (const id of entityIds ?? []) {
+    if (id === 'bank') {
+      out.bank = true;
+      continue;
+    }
     const i = id.indexOf(':');
     const kind = id.slice(0, i);
     const rest = id.slice(i + 1);
