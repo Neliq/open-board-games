@@ -215,6 +215,9 @@ importers:
       '@obg/client':
         specifier: workspace:*
         version: link:../../packages/client
+      '@obg/cloudwrights':
+        specifier: workspace:*
+        version: link:../../games/cloudwrights
       '@obg/components':
         specifier: workspace:*
         version: link:../../packages/components

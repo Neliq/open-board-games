@@ -136,3 +136,51 @@ test('Tessera: picking a tile shows the aim hint and holds Lay until it is aimed
   await expect(lay).toBeDisabled();
   await expect(page.getByRole('status').filter({ hasText: 'Move over the floor' })).toBeVisible();
 });
+
+/**
+ * Cloudwrights opening spots on the default camera at 1280×800 for SEED 3 (Player 2, a bot,
+ * places first): camp corner, then its bridge, twice. Re-measure from a screenshot if the
+ * camera, the map or the viewport change.
+ */
+const CLOUDWRIGHTS_OPENING = [
+  [541, 293], [578, 272],
+  [606, 381], [642, 360],
+] as const;
+
+test('Cloudwrights: place the opening, roll, collect and offer the bot a trade', async ({ page }) => {
+  await page.goto('/play/local/cloudwrights?seed=3');
+  await page.getByLabel('Player 2 type').selectOption('bot');
+  await page.getByRole('button', { name: 'Start' }).click();
+  const canvas = page.locator('canvas');
+  await expect(canvas).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Place a camp' })).toBeVisible({ timeout: 20_000 });
+
+  for (const [i, [x, y]] of CLOUDWRIGHTS_OPENING.entries()) {
+    if (i % 2 === 0) await expect(page.getByRole('status').filter({ hasText: 'Place a camp' })).toBeVisible({ timeout: 20_000 });
+    else await expect(page.getByRole('status').filter({ hasText: 'Now its bridge' })).toBeVisible();
+    await page.mouse.click(x, y);
+  }
+
+  // The bot takes its turn and may offer us a trade; decline until it is our roll.
+  const roll = page.getByRole('button', { name: /^Roll/ });
+  const decline = page.getByRole('button', { name: 'Decline' });
+  await expect(roll.or(decline)).toBeVisible({ timeout: 20_000 });
+  while (await decline.isVisible()) {
+    await decline.click();
+    await expect(roll.or(decline)).toBeVisible({ timeout: 20_000 });
+  }
+  await roll.click();
+  await page.getByRole('button', { name: 'Collect' }).click();
+
+  await page.getByRole('button', { name: 'Trade', exact: true }).click();
+  await page.getByRole('button', { name: 'You give: one more Stone' }).click();
+  await page.getByRole('button', { name: 'You want: one more Timber' }).click();
+  await page.getByRole('button', { name: 'Offer', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: /declined|Traded with/ })).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => distinctColours(page, canvas), { timeout: 20_000 }).toBeGreaterThan(50);
+
+  await page.goto('/games/cloudwrights/rules');
+  const diagram = page.getByRole('img').first();
+  await diagram.scrollIntoViewIfNeeded();
+  await expect.poll(() => distinctColours(page, diagram), { timeout: 20_000 }).toBeGreaterThan(50);
+});

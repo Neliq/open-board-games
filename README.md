@@ -128,7 +128,7 @@ Railpack runs `pnpm install` and `pnpm build` (Turbo builds `apps/web`), then st
 - [ ] **Multiplayer** — Colyseus rooms, invite links, reconnect, SQLite persistence
 - [ ] **Component pack 1** — physics dice, track boards, resources → first original roll-and-move game
 - [ ] **Component pack 2** — cards, decks, hands, hidden info → first original card game
-- [ ] **Component pack 3** — hex boards, tiles, trading → first original strategy game
+- [x] **Component pack 3** — hex boards, tiles, trading → first original strategy game: **Cloudwrights**
 - [ ] **Polish** — post-processing, effects, audio, themes, bots, replays, spectators
 - [ ] **Public alpha** 🚀
 
