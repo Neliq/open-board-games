@@ -129,6 +129,42 @@ describe('error handling', () => {
   });
 });
 
+describe('non-EngineError propagation', () => {
+  const withMove = (patch: Partial<(typeof testDef.moves)['ping']>) =>
+    defineGame<TG, TM>({
+      ...testDef,
+      phases: undefined,
+      moves: { ...testDef.moves, ping: { ...testDef.moves.ping, ...patch } },
+    });
+  it('plain Error from isLegal propagates out of applyMove', () => {
+    const d = withMove({
+      isLegal() {
+        throw new Error('bug');
+      },
+    });
+    const s = createMatch(d, { players: ['A', 'B'], seed: 3 });
+    expect(() => applyMove(d, s, tp(s), { move: 'ping', payload: {} })).toThrow('bug');
+  });
+  it('plain Error from apply propagates out of applyMove', () => {
+    const d = withMove({
+      apply() {
+        throw new Error('bug');
+      },
+    });
+    const s = createMatch(d, { players: ['A', 'B'], seed: 3 });
+    expect(() => applyMove(d, s, tp(s), { move: 'ping', payload: {} })).toThrow('bug');
+  });
+  it('error from enumerate propagates out of enumerateLegal', () => {
+    const d = withMove({
+      enumerate() {
+        throw new Error('enum bug');
+      },
+    });
+    const s = createMatch(d, { players: ['A', 'B'], seed: 3 });
+    expect(() => enumerateLegal(d, s, tp(s))).toThrow('enum bug');
+  });
+});
+
 describe('phases', () => {
   it('starts in the first phase and gates moves', () => {
     const s = tstart();
