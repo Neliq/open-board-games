@@ -1,0 +1,41 @@
+{
+  "name": "@obg/cloudwrights",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./view": "./view/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@obg/components": "workspace:*",
+    "@obg/engine": "workspace:*",
+    "@obg/ui": "workspace:*",
+    "immer": "^11.2.14",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@obg/renderer": "workspace:*",
+    "@react-three/drei": "^10.7.0",
+    "@react-three/fiber": "^9.8.0",
+    "react": "^19.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@obg/renderer": "workspace:*",
+    "@react-three/drei": "^10.7.0",
+    "@react-three/fiber": "^9.8.0",
+    "@react-three/test-renderer": "^9.1.1",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.3",
+    "@types/three": "^0.187.0",
+    "jsdom": "^31.0.1",
+    "react": "^19.3.1",
+    "three": "^0.187.0",
+    "typescript": "^6.0.3"
+  }
+}

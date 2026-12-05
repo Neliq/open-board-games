@@ -11,6 +11,9 @@
     "./dice/view": "./src/dice/view.tsx",
     "./boards/graph": "./src/boards/graph/logic.ts",
     "./boards/graph/view": "./src/boards/graph/view.tsx",
+    "./boards/hex": "./src/boards/hex/logic.ts",
+    "./resources": "./src/resources/logic.ts",
+    "./trade": "./src/trade/logic.ts",
     "./hidden-role": "./src/hidden-role/logic.ts",
     "./win": "./src/win/logic.ts"
   },

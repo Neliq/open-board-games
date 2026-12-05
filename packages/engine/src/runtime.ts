@@ -1,5 +1,5 @@
 import { freeze, produce } from 'immer';
-import type { GameDefinition, GameEvent, GameOver, GameState, MoveApi } from './game';
+import type { Ctx, GameDefinition, GameEvent, GameOver, GameState, MoveApi } from './game';
 import { createRng, type RngState } from './rng';
 import { EngineError } from './table';
 import { turnOrder } from './turn-order';
@@ -17,6 +17,11 @@ export type MoveResult<G> =
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyDef<G> = GameDefinition<G, any>;
 
+/** The player who must act now: the first awaited player, else the current player. */
+export function actorOf(ctx: Ctx): PlayerId {
+  return ctx.awaiting?.players[0] ?? ctx.currentPlayer;
+}
+
 function orderOf<G>(def: AnyDef<G>) {
   return def.turnOrder ?? turnOrder.clockwise();
 }
@@ -25,7 +30,9 @@ function initialPhase<G>(def: AnyDef<G>): string {
   return def.startPhase ?? Object.keys(def.phases ?? {})[0] ?? 'main';
 }
 
-function allowedMoves<G>(def: AnyDef<G>, phase: string): string[] {
+function allowedMoves<G>(def: AnyDef<G>, ctxOrPhase: Ctx | string): string[] {
+  if (typeof ctxOrPhase !== 'string' && ctxOrPhase.awaiting) return ctxOrPhase.awaiting.moves;
+  const phase = typeof ctxOrPhase === 'string' ? ctxOrPhase : ctxOrPhase.phase;
   const p = def.phases?.[phase];
   return p ? (p.moves as string[]) : Object.keys(def.moves);
 }
@@ -77,11 +84,17 @@ export function applyMove<G>(
   req: MoveRequest,
 ): MoveResult<G> {
   if (s.ctx.gameover) return { ok: false, kind: 'illegal', error: 'game over' };
-  if (player !== s.ctx.currentPlayer) return { ok: false, kind: 'illegal', error: 'not your turn' };
+  if (player !== actorOf(s.ctx)) return { ok: false, kind: 'illegal', error: 'not your turn' };
   const moveDef = Object.hasOwn(def.moves, req.move) ? def.moves[req.move] : undefined;
   if (!moveDef) return { ok: false, kind: 'illegal', error: `unknown move: ${req.move}` };
-  if (!allowedMoves(def, s.ctx.phase).includes(req.move)) {
-    return { ok: false, kind: 'illegal', error: `move ${req.move} not allowed in phase ${s.ctx.phase}` };
+  if (!allowedMoves(def, s.ctx).includes(req.move)) {
+    return {
+      ok: false,
+      kind: 'illegal',
+      error: s.ctx.awaiting
+        ? `move ${req.move} not allowed while awaiting answers`
+        : `move ${req.move} not allowed in phase ${s.ctx.phase}`,
+    };
   }
   const parsed = moveDef.payload.safeParse(req.payload);
   if (!parsed.success) return { ok: false, kind: 'illegal', error: `invalid payload: ${parsed.error.message}` };
@@ -103,6 +116,8 @@ export function applyMove<G>(
       let endTurnRequested = false;
       let gameOver: GameOver | undefined;
       let newPhase: string | undefined;
+      let awaitRequest: { players: PlayerId[]; moves: string[] } | undefined;
+      const answering = draft.ctx.awaiting !== undefined;
       const api: MoveApi<unknown> = {
         player,
         payload,
@@ -110,7 +125,22 @@ export function applyMove<G>(
         emit: (e) => {
           events.push(e);
         },
+        awaitAnswers: (players, moves) => {
+          if (answering) throw new EngineError('cannot await answers while answering');
+          if (players.length === 0) return;
+          if (moves.length === 0) throw new EngineError('awaitAnswers needs at least one move');
+          for (const m of moves) {
+            if (!Object.hasOwn(def.moves, m)) throw new EngineError(`unknown awaited move: ${m}`);
+          }
+          if (new Set(players).size !== players.length) throw new EngineError('duplicate awaited players');
+          for (const p of players) {
+            if (p === draft.ctx.currentPlayer) throw new EngineError('cannot await the current player');
+            if (!draft.ctx.players.includes(p)) throw new EngineError(`unknown awaited player: ${p}`);
+          }
+          awaitRequest = { players: [...players], moves: [...moves] };
+        },
         endTurn: () => {
+          if (answering) throw new EngineError('an awaited move cannot end the turn');
           endTurnRequested = true;
         },
         setPhase: (p) => {
@@ -121,6 +151,12 @@ export function applyMove<G>(
         },
       };
       moveDef.apply(draft as GameState<G>, api);
+      if (draft.ctx.awaiting) {
+        draft.ctx.awaiting.players.shift();
+        if (draft.ctx.awaiting.players.length === 0) delete draft.ctx.awaiting;
+      }
+      if (awaitRequest) draft.ctx.awaiting = awaitRequest;
+      if (awaitRequest && endTurnRequested) throw new EngineError('a move cannot await answers and end the turn');
       if (newPhase !== undefined) {
         if (def.phases && !Object.hasOwn(def.phases, newPhase)) {
           throw new EngineError(`Unknown phase: ${newPhase}`);
@@ -150,9 +186,9 @@ export function enumerateLegal<G>(
   s: GameState<G>,
   player: PlayerId,
 ): MoveRequest[] {
-  if (s.ctx.gameover || player !== s.ctx.currentPlayer) return [];
+  if (s.ctx.gameover || player !== actorOf(s.ctx)) return [];
   const out: MoveRequest[] = [];
-  for (const name of allowedMoves(def, s.ctx.phase)) {
+  for (const name of allowedMoves(def, s.ctx)) {
     const m = def.moves[name];
     if (!m) continue;
     for (const payload of m.enumerate(s, player)) {

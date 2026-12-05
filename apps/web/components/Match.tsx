@@ -24,7 +24,7 @@ export default function Match(p: { gameId: string; seats: Seat[]; seed: number; 
   const { Table, Overlay, Secret, Reveal } = mod;
   const router = useRouter();
   const [match] = useState(() =>
-    createLocalMatch({ def: mod.def, seats: p.seats, seed: p.seed, map: p.map, bot: mod.bot }),
+    createLocalMatch({ def: mod.def, seats: p.seats, seed: p.seed, map: p.map, bot: mod.bot, handoff: mod.handoff !== false }),
   );
   const st = useStore(match.store);
   useBotTurns(match, st);

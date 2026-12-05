@@ -1,6 +1,8 @@
 import type { ComponentType } from 'react';
 import type { BotFn, GameDefinition, GameManifest, GameState, PlayerId, Scenario, Seat, Tutorial } from '@obg/engine';
 import type { CameraPreset, GameViewProps, TableLighting } from '@obg/renderer';
+import { chooseBotMove as chooseCloudwrightsBotMove, cloudwrights, cloudwrightsManifest, cloudwrightsScenarios } from '@obg/cloudwrights';
+import { CLOUDWRIGHTS_STAGE, CloudwrightsOverlay, CloudwrightsReveal, CloudwrightsScene, CloudwrightsTable } from '@obg/cloudwrights/view';
 import { chooseBotMove as chooseGemGuildBotMove, gemGuild, gemGuildManifest, gemGuildScenarios } from '@obg/gem-guild';
 import { GEM_GUILD_STAGE, GemGuildOverlay, GemGuildReveal, GemGuildScene, GemGuildTable } from '@obg/gem-guild/view';
 import { chooseBotMove, lilyLeap, lilyLeapManifest, lilyLeapScenarios, lilyLeapTutorial } from '@obg/lily-leap';
@@ -32,6 +34,8 @@ export interface GameClientModule<G> {
  * `next/dynamic(..., { ssr: false })`.
  */
 export interface WebGameModule<G> extends GameClientModule<G> {
+  /** `false` = never show hand-off screens (all hands public / no hidden info). */
+  handoff?: false;
   /** One seat's secret, read from that seat's view (hand-off peek). */
   Secret?: ComponentType<{ view: GameState<G>; player: PlayerId }>;
   /** Everyone's secrets, read from the game-over view (win dialog). */
@@ -74,5 +78,17 @@ export const GAMES: Record<string, WebGameModule<any>> = {
     scenarios: tesseraScenarios,
     Overlay: TesseraOverlay,
     Reveal: TesseraReveal,
+  },
+  [cloudwrightsManifest.id]: {
+    manifest: cloudwrightsManifest,
+    def: cloudwrights,
+    bot: chooseCloudwrightsBotMove,
+    Table: CloudwrightsTable,
+    Scene: CloudwrightsScene,
+    stage: CLOUDWRIGHTS_STAGE,
+    scenarios: cloudwrightsScenarios,
+    Overlay: CloudwrightsOverlay,
+    Reveal: CloudwrightsReveal,
+    handoff: false,
   },
 };

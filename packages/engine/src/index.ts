@@ -34,7 +34,7 @@ export type {
 export { defineGame } from './game';
 export { turnOrder } from './turn-order';
 export type { MoveRequest, MoveResult } from './runtime';
-export { applyMove, createMatch, enumerateLegal } from './runtime';
+export { actorOf, applyMove, createMatch, enumerateLegal } from './runtime';
 export { redactForViewer } from './views';
 export type { Scenario } from './scenario';
 export { createScenarioMatch, runScript } from './scenario';
