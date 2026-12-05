@@ -71,7 +71,13 @@ export function applyMove<G>(
   if (!parsed.success) return { ok: false, error: `invalid payload: ${parsed.error.message}` };
   const payload = parsed.data;
   if (moveDef.isLegal) {
-    const legal = moveDef.isLegal(s, player, payload);
+    let legal: true | string;
+    try {
+      legal = moveDef.isLegal(s, player, payload);
+    } catch (e) {
+      if (e instanceof EngineError) return { ok: false, error: e.message };
+      throw e;
+    }
     if (legal !== true) return { ok: false, error: legal };
   }
 
