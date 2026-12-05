@@ -107,6 +107,28 @@ describe('LilyLeapScene', () => {
     await r.unmount();
   });
 
+  it('a frog put back on the bank (e.g. a restart) faces forward again, whatever its last hop turned it to', async () => {
+    const before = scenario({ pads: { a3: ['green'] }, dice: { green: 1 } });
+    const res = applyMove(lilyLeap, before, before.ctx.currentPlayer, {
+      move: 'takeDie',
+      payload: { color: 'green', path: ['y1'] },
+    });
+    if (!res.ok) throw new Error(res.error);
+    const after = res.state as GameState<LilyLeapG>;
+    const pending = { events: res.events, next: after };
+    const el = (view: GameState<LilyLeapG>, p: typeof pending | null) => <Harness view={view} pending={p} canAct />;
+    const r = await ReactThreeTestRenderer.create(el(before, pending));
+    await r.advanceFrames(240, 1 / 60);
+    await r.update(el(after, null));
+    const green = byName(r, 'frog:green').instance as unknown as { rotation: { y: number } };
+    expect(Math.abs(green.rotation.y)).toBeGreaterThan(0.1);
+
+    const fresh = lilyLeap.playerView!(createMatch<LilyLeapG>(lilyLeap, { players: ['p1', 'p2'], seed: 1 }), 'spectator');
+    await r.update(el(fresh, null));
+    expect(green.rotation.y).toBeCloseTo(0);
+    await r.unmount();
+  });
+
   it('a re-render with an equal but new view object does not restart or snap the animation', async () => {
     const before = scenario({ dice: { green: 3 } });
     const res = applyMove(lilyLeap, before, before.ctx.currentPlayer, {

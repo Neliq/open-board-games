@@ -51,6 +51,15 @@ describe('PeekButton', () => {
     expect(screen.queryByText('SECRET-VALUE')).toBeNull();
   });
 
+  it('captures the pointer while held, so the secret appearing (and shifting layout) cannot end the hold', () => {
+    render(<PeekButton renderSecret={secret} />);
+    const capture = vi.fn();
+    btn().setPointerCapture = capture;
+    fireEvent.pointerDown(btn(), { pointerId: 7 });
+    expect(capture).toHaveBeenCalledWith(7);
+    expect(screen.getByText('SECRET-VALUE')).toBeTruthy();
+  });
+
   it('ignores other keys', () => {
     render(<PeekButton renderSecret={secret} />);
     fireEvent.keyDown(btn(), { key: 'a' });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { overviewPreset, presetValues, samePreset } from './camera';
+import { fitWidth, overviewPreset, presetValues, samePreset } from './camera';
 
 describe('samePreset / presetValues', () => {
   const make = () => overviewPreset({ min: [0, 0, 0], max: [4, 1, 4] });
@@ -20,5 +20,30 @@ describe('overviewPreset', () => {
     const p = overviewPreset({ min: [-4, 0, -2], max: [6, 1, 8] });
     expect(p.target).toEqual([1, 0.5, 3]);
     expect(p.position[1]).toBeGreaterThan(1);
+  });
+});
+
+describe('fitWidth', () => {
+  const preset = { position: [0, 6, 8] as [number, number, number], target: [0, 0, 0] as [number, number, number] };
+  const dist = (p: { position: readonly number[]; target: readonly number[] }) =>
+    Math.hypot(...p.position.map((v, i) => v - p.target[i]!));
+
+  it('keeps the preset when the width already fits', () => {
+    expect(fitWidth(preset, 4, 16 / 9, 40)).toEqual(preset);
+  });
+
+  it('pulls back along the view ray so the width fits a narrow viewport', () => {
+    const fitted = fitWidth(preset, 20, 800 / 700, 40);
+    expect(fitted.target).toEqual(preset.target);
+    const halfH = Math.atan(Math.tan((40 * Math.PI) / 360) * (800 / 700));
+    expect(dist(fitted) * Math.tan(halfH) * 2).toBeGreaterThanOrEqual(20);
+    // same direction
+    const k = dist(fitted) / dist(preset);
+    expect(fitted.position[1]).toBeCloseTo(6 * k);
+    expect(fitted.position[2]).toBeCloseTo(8 * k);
+  });
+
+  it('pulls back further for narrower viewports', () => {
+    expect(dist(fitWidth(preset, 20, 0.6, 40))).toBeGreaterThan(dist(fitWidth(preset, 20, 1.2, 40)));
   });
 });

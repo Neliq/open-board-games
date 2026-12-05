@@ -1,7 +1,7 @@
 export { ease, hopArc, lerp3, type Vec3 } from './animation/tween';
 export { createAnimationQueue, type AnimStep, type AnimationQueue } from './animation/queue';
 export { useAnimationQueue } from './animation/useAnimationQueue';
-export { overviewPreset, type CameraPreset } from './camera';
+export { fitWidth, overviewPreset, type CameraPreset } from './camera';
 export { TableCanvas } from './TableCanvas';
 export { Pickable } from './Pickable';
 export type { GameClientModule, GameViewProps } from './types';

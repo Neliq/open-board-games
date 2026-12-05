@@ -17,7 +17,12 @@ export function PeekButton(p: { renderSecret(): ReactNode; label?: string }) {
         type="button"
         variant="outline"
         className="touch-none select-none"
-        onPointerDown={() => setHeld(true)}
+        onPointerDown={(e) => {
+          // Revealing the secret shifts layout; without capture the button can slide out from
+          // under the pointer, fire pointerleave and hide the secret immediately.
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+          setHeld(true);
+        }}
         onPointerUp={hide}
         onPointerLeave={hide}
         onPointerCancel={hide}

@@ -4,7 +4,7 @@
 @source "../../../../packages/ui/src";
 @source "../../../../packages/renderer/src";
 @source "../../../../packages/components/src";
-@source "../../../../games/*/view";
+@source "../../../../games";
 @source "../../../../apps/web";
 
 @custom-variant dark (&:is(.dark *));

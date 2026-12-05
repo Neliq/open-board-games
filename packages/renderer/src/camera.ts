@@ -14,6 +14,21 @@ export function overviewPreset(bounds: { min: Vec3; max: Vec3 }): CameraPreset {
   return { position, target };
 }
 
+/**
+ * Moves the camera back along its view ray (target unchanged) until a `width` (world units,
+ * across the target) fits the horizontal field of view of a viewport with this `aspect` and
+ * vertical `fovDeg`, with a `margin` for the parts nearer the camera. Never moves closer.
+ */
+export function fitWidth(p: CameraPreset, width: number, aspect: number, fovDeg: number, margin = 1.12): CameraPreset {
+  const d = p.position.map((v, i) => v - p.target[i]!) as [number, number, number];
+  const dist = Math.hypot(...d);
+  const tanHalfH = Math.tan((fovDeg * Math.PI) / 360) * aspect;
+  const needed = (margin * width) / 2 / tanHalfH;
+  if (!(aspect > 0) || dist === 0 || needed <= dist) return p;
+  const k = needed / dist;
+  return { position: [p.target[0] + d[0] * k, p.target[1] + d[1] * k, p.target[2] + d[2] * k], target: p.target };
+}
+
 /** Flat numeric form of a preset; use as effect deps so a re-created but equal preset is a no-op. */
 export function presetValues(p: CameraPreset): [number, number, number, number, number, number] {
   return [p.position[0], p.position[1], p.position[2], p.target[0], p.target[1], p.target[2]];

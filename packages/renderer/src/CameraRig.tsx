@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { Vector3 } from 'three';
 import { ease } from './animation/tween';
-import { presetValues, type CameraPreset } from './camera';
+import { fitWidth as fit, presetValues, type CameraPreset } from './camera';
 
 const MOVE_SECONDS = 0.9;
 
@@ -15,13 +15,17 @@ interface Move {
   toTarget: Vector3;
 }
 
-/** Orbit controls plus an eased move to `preset` whenever it changes. */
-export function CameraRig({ preset }: { preset: CameraPreset }) {
+/**
+ * Orbit controls plus an eased move to `preset` whenever it changes. With `fitWidth`, the preset
+ * is first pulled back so that width fits the viewport (re-fitted when the canvas is resized).
+ */
+export function CameraRig({ preset, fitWidth, fov = 40 }: { preset: CameraPreset; fitWidth?: number; fov?: number }) {
   const camera = useThree((s) => s.camera);
+  const aspect = useThree((s) => (s.size.height > 0 ? s.size.width / s.size.height : 1));
   const controls = useThree((s) => s.controls) as { target: Vector3; update(): void } | null;
   const move = useRef<Move | null>(null);
   // Primitive deps: an inline-built but equal preset must not restart the move.
-  const [px, py, pz, tx, ty, tz] = presetValues(preset);
+  const [px, py, pz, tx, ty, tz] = presetValues(fitWidth === undefined ? preset : fit(preset, fitWidth, aspect, fov));
 
   useEffect(() => {
     move.current = {

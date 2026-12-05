@@ -15,7 +15,7 @@ import {
   type GameViewProps,
   type Vec3,
 } from '@obg/renderer';
-import { BOARD, FROG_COLORS, ids, type FrogColor, type LilyLeapG } from '../src';
+import { BOARD, FROG_COLORS, frogNode, ids, type FrogColor, type LilyLeapG } from '../src';
 import { planAnimations, type AnimPlan } from './animations';
 import { DIE_HEX, Frog } from './Frog';
 import {
@@ -45,6 +45,11 @@ const CAMERA = (() => {
     o.target[2] + (o.position[2] - o.target[2]) * k,
   ];
   return { position, target: o.target };
+})();
+/** Bank to lotus; the camera backs off on narrow viewports so both ends stay in view. */
+const TABLE_WIDTH = (() => {
+  const { min, max } = tableBounds();
+  return max[0] - min[0];
 })();
 const SHORE = '#cfae7e';
 const TAG_COLORS = { bank: SHORE, lotus: '#f4b8cf' };
@@ -211,7 +216,13 @@ export function LilyLeapScene(p: LilyLeapSceneProps) {
   const rest = frogRestPositions(view);
   const restKey = FROG_COLORS.map((c) => rest[c].join(',')).join(';');
   const placeFrogs = useEffectEvent(() => {
-    for (const c of FROG_COLORS) frogRefs.current.get(c)?.position.set(...rest[c]);
+    for (const c of FROG_COLORS) {
+      const g = frogRefs.current.get(c);
+      if (!g) continue;
+      g.position.set(...rest[c]);
+      // Hops turn a frog toward its heading; back on the bank (wash, restart) it faces the river again.
+      if (frogNode(view.table, c) === BOARD.start) g.rotation.set(0, 0, 0);
+    }
   });
   useLayoutEffect(() => placeFrogs(), [restKey]);
 
@@ -408,7 +419,8 @@ function SinkingPad(p: { node: NodeId; register(n: NodeId, g: Group | null): voi
 const overlayStyle: CSSProperties = {
   position: 'absolute',
   left: '50%',
-  bottom: 16,
+  // Leaves room below for the HUD's bottom row (Peek, Rules).
+  bottom: 64,
   transform: 'translateX(-50%)',
   display: 'flex',
   gap: 8,
@@ -469,7 +481,7 @@ export function LilyLeapTable(p: GameViewProps<LilyLeapG>) {
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }} aria-label={strings.tableLabel}>
-      <TableCanvas camera={CAMERA}>
+      <TableCanvas camera={CAMERA} fitWidth={TABLE_WIDTH}>
         <LilyLeapScene {...p} sel={sel} onSelect={onSelect} />
       </TableCanvas>
       {inputOn && <SelectionHint sel={sel} onSelect={onSelect} onMove={onMove} />}
