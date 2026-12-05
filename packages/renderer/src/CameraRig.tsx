@@ -1,0 +1,54 @@
+import { OrbitControls } from '@react-three/drei';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useRef } from 'react';
+import { Vector3 } from 'three';
+import { ease } from './animation/tween';
+import type { CameraPreset } from './camera';
+
+const MOVE_SECONDS = 0.9;
+
+interface Move {
+  t: number;
+  fromPos: Vector3;
+  fromTarget: Vector3;
+  toPos: Vector3;
+  toTarget: Vector3;
+}
+
+/** Orbit controls plus an eased move to `preset` whenever it changes. */
+export function CameraRig({ preset }: { preset: CameraPreset }) {
+  const camera = useThree((s) => s.camera);
+  const controls = useThree((s) => s.controls) as { target: Vector3; update(): void } | null;
+  const move = useRef<Move | null>(null);
+
+  useEffect(() => {
+    move.current = {
+      t: 0,
+      fromPos: camera.position.clone(),
+      fromTarget: controls ? controls.target.clone() : new Vector3(...preset.target),
+      toPos: new Vector3(...preset.position),
+      toTarget: new Vector3(...preset.target),
+    };
+  }, [camera, controls, preset]);
+
+  useFrame((_, dt) => {
+    const m = move.current;
+    if (!m || !controls) return;
+    m.t = Math.min(1, m.t + dt / MOVE_SECONDS);
+    const k = ease.inOutCubic(m.t);
+    camera.position.lerpVectors(m.fromPos, m.toPos, k);
+    controls.target.lerpVectors(m.fromTarget, m.toTarget, k);
+    controls.update();
+    if (m.t >= 1) move.current = null;
+  });
+
+  return (
+    <OrbitControls
+      makeDefault
+      enablePan={false}
+      minDistance={6}
+      maxDistance={40}
+      maxPolarAngle={Math.PI / 2 - 0.05}
+    />
+  );
+}
