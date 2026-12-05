@@ -32,6 +32,8 @@ export interface GameClientModule<G> {
  * `next/dynamic(..., { ssr: false })`.
  */
 export interface WebGameModule<G> extends GameClientModule<G> {
+  /** `false` = never show hand-off screens (all hands public / no hidden info). */
+  handoff?: false;
   /** One seat's secret, read from that seat's view (hand-off peek). */
   Secret?: ComponentType<{ view: GameState<G>; player: PlayerId }>;
   /** Everyone's secrets, read from the game-over view (win dialog). */

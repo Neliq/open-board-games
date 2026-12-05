@@ -1,4 +1,5 @@
 import {
+  actorOf,
   applyMove,
   createMatch,
   createRng,
@@ -56,9 +57,12 @@ export function createLocalMatch<G>(o: {
   animate?: boolean;
   /** Start state; replaces createMatch(def, {players, seed, map}). */
   initial?: GameState<G>;
+  /** Show hand-off screens between human seats (default true); false = always view as the actor. */
+  handoff?: boolean;
 }): LocalMatch<G> {
   const { def, seats, bot } = o;
   const animate = o.animate ?? true;
+  const handoffs = o.handoff ?? true;
   const players = seats.map((s) => s.id);
   const start = (seed: number) => createMatch(def, { players, seed, map: o.map });
   const seatOf = (p: PlayerId) => seats.find((s) => s.id === p);
@@ -72,8 +76,12 @@ export function createLocalMatch<G>(o: {
   /** Viewer/handoff for a freshly committed state; updates `lastHuman`. */
   function turnInfo(s: GameState<G>): Pick<LocalMatchState<G>, 'viewer' | 'handoff'> {
     if (s.ctx.gameover) return { viewer: 'spectator', handoff: null };
-    const cur = s.ctx.currentPlayer;
+    const cur = actorOf(s.ctx);
     if (seatOf(cur)?.kind !== 'human') return { viewer: 'spectator', handoff: null };
+    if (!handoffs) {
+      lastHuman = cur;
+      return { viewer: cur, handoff: null };
+    }
     if (needsHandoff(seats, lastHuman, cur)) return { viewer: 'spectator', handoff: cur };
     lastHuman = cur;
     return { viewer: cur, handoff: null };
@@ -106,7 +114,7 @@ export function createLocalMatch<G>(o: {
   function canAct(): boolean {
     const st = store.getState();
     if (st.pending || st.handoff || st.state.ctx.gameover) return false;
-    return seatOf(st.state.ctx.currentPlayer)?.kind === 'human';
+    return seatOf(actorOf(st.state.ctx))?.kind === 'human';
   }
 
   return {
@@ -119,7 +127,7 @@ export function createLocalMatch<G>(o: {
     canAct,
     submit(req) {
       if (!canAct()) return BUSY;
-      return apply(store.getState().state.ctx.currentPlayer, req);
+      return apply(actorOf(store.getState().state.ctx), req);
     },
     finishAnimation() {
       const { pending } = store.getState();
@@ -134,7 +142,7 @@ export function createLocalMatch<G>(o: {
     runBotTurn() {
       const st = store.getState();
       if (!bot || st.pending || st.state.ctx.gameover) return null;
-      const cur = st.state.ctx.currentPlayer;
+      const cur = actorOf(st.state.ctx);
       if (seatOf(cur)?.kind !== 'bot') return null;
       return apply(cur, bot(st.state, cur, createRng(botRng)));
     },

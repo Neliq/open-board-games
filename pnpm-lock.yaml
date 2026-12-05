@@ -300,6 +300,9 @@ importers:
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
 
   games/gem-guild:
     dependencies:
@@ -481,6 +484,9 @@ importers:
       '@obg/lily-leap':
         specifier: workspace:*
         version: link:../../games/lily-leap
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
 
   packages/components:
     dependencies:

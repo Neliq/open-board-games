@@ -15,10 +15,10 @@ interface G {
   askMoves: string[];
 }
 const empty = z.object({});
-const game = defineGame<G, { ask: { to: string[]; moves?: string[] }; reply: object; pass: object; bad: object }>({
+const game = defineGame<G, { ask: { to: string[]; moves?: string[] }; askEnd: { to: string[] }; reply: object; pass: object; bad: object }>({
   id: 'awaiting-test',
   players: { min: 3, max: 3 },
-  phases: { main: { moves: ['ask', 'pass'] } },
+  phases: { main: { moves: ['ask', 'askEnd', 'pass'] } },
   turnOrder: { first: (p) => p[0]!, next: (ctx) => ctx.players[(ctx.players.indexOf(ctx.currentPlayer) + 1) % ctx.players.length]! },
   setup: () => ({ table: createTable(), g: { replies: [], askMoves: [] } }),
   moves: {
@@ -26,6 +26,14 @@ const game = defineGame<G, { ask: { to: string[]; moves?: string[] }; reply: obj
       payload: z.object({ to: z.array(z.string()), moves: z.array(z.string()).optional() }),
       enumerate: () => [],
       apply: (_d, api) => api.awaitAnswers(api.payload.to, api.payload.moves ?? ['reply']),
+    },
+    askEnd: {
+      payload: z.object({ to: z.array(z.string()) }),
+      enumerate: () => [],
+      apply: (_d, api) => {
+        api.awaitAnswers(api.payload.to, ['reply']);
+        api.endTurn();
+      },
     },
     reply: {
       payload: empty,
@@ -82,5 +90,13 @@ describe('awaiting answers', () => {
     const s = must(start(), 'a', 'ask', { to: ['b'] });
     expect(game.phases!.main!.moves).not.toContain('reply');
     expect(applyMove(game, s, 'b', { move: 'reply', payload: {} }).ok).toBe(true);
+  });
+  it('a move that awaits answers and ends the turn is an engine error', () => {
+    expect(applyMove(game, start(), 'a', { move: 'askEnd', payload: { to: ['b'] } })).toMatchObject({ ok: false, kind: 'engine' });
+    expect(applyMove(game, start(), 'a', { move: 'askEnd', payload: { to: [] } }).ok).toBe(true);
+  });
+  it('awaitAnswers rejects an empty or unknown moves list', () => {
+    expect(applyMove(game, start(), 'a', { move: 'ask', payload: { to: ['b'], moves: [] } })).toMatchObject({ ok: false, kind: 'engine' });
+    expect(applyMove(game, start(), 'a', { move: 'ask', payload: { to: ['b'], moves: ['nope'] } })).toMatchObject({ ok: false, kind: 'engine' });
   });
 });

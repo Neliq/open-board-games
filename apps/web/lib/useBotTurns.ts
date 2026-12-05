@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { actorOf } from '@obg/engine';
 import type { LocalMatch, LocalMatchState } from '@obg/client';
 
 export const BOT_DELAY_MS = 700;
@@ -11,7 +12,7 @@ export const BOT_DELAY_MS = 700;
  */
 export function useBotTurns<G>(match: LocalMatch<G>, st: LocalMatchState<G>): void {
   const { state, pending, handoff, lastError, seats } = st;
-  const current = state.ctx.currentPlayer;
+  const current = actorOf(state.ctx);
   const botToMove =
     !state.ctx.gameover &&
     pending === null &&

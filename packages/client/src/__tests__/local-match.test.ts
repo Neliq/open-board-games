@@ -1,4 +1,5 @@
-import { createMatch, enumerateLegal, type GameState } from '@obg/engine';
+import { createMatch, createTable, defineGame, enumerateLegal, type BotFn, type GameState } from '@obg/engine';
+import { z } from 'zod';
 import { chooseBotMove, lilyLeap, type LilyLeapG } from '@obg/lily-leap';
 import { describe, expect, it } from 'vitest';
 import type { Seat } from '@obg/engine';
@@ -292,5 +293,60 @@ describe('maps', () => {
     expect(m.store.getState().state.ctx.map).toBe('alt');
     m.reset();
     expect(m.store.getState().state.ctx.map).toBe('alt');
+  });
+});
+
+interface AG {
+  replies: string[];
+}
+const askEmpty = z.object({});
+const askGame = defineGame<AG, { ask: { to: string[] }; reply: object }>({
+  id: 'ask-test',
+  players: { min: 2, max: 3 },
+  phases: { main: { moves: ['ask'] } },
+  turnOrder: { first: (p) => p[0]!, next: (ctx) => ctx.players[(ctx.players.indexOf(ctx.currentPlayer) + 1) % ctx.players.length]! },
+  setup: () => ({ table: createTable(), g: { replies: [] } }),
+  moves: {
+    ask: {
+      payload: z.object({ to: z.array(z.string()) }),
+      enumerate: () => [],
+      apply: (_d, api) => api.awaitAnswers(api.payload.to, ['reply']),
+    },
+    reply: {
+      payload: askEmpty,
+      enumerate: () => [{}],
+      apply: (d, api) => {
+        d.g.replies.push(api.player);
+      },
+    },
+  },
+});
+const askBot: BotFn<AG> = () => ({ move: 'reply', payload: {} });
+
+describe('awaiting answers', () => {
+  const mk = (seats: Seat[], handoff?: boolean) =>
+    createLocalMatch<AG>({ def: askGame, seats, seed: 1, bot: askBot, animate: false, handoff });
+
+  it('submit acts as the awaited human', () => {
+    const m = mk([human('a'), human('b')], false);
+    expect(m.submit({ move: 'ask', payload: { to: ['b'] } }).ok).toBe(true);
+    expect(m.canAct()).toBe(true);
+    expect(m.submit({ move: 'reply', payload: {} }).ok).toBe(true);
+    expect(m.store.getState().state.g.replies).toEqual(['b']);
+  });
+  it('runBotTurn answers for an awaited bot', () => {
+    const m = mk([human('a'), bot('b')]);
+    m.submit({ move: 'ask', payload: { to: ['b'] } });
+    expect(m.canAct()).toBe(false);
+    expect(m.runBotTurn()?.ok).toBe(true);
+    expect(m.store.getState().state.g.replies).toEqual(['b']);
+  });
+  it('handoff:false never sets handoff and views as the actor', () => {
+    const m = mk([human('a'), human('b')], false);
+    expect(m.store.getState()).toMatchObject({ handoff: null, viewer: 'a' });
+    m.submit({ move: 'ask', payload: { to: ['b'] } });
+    expect(m.store.getState()).toMatchObject({ handoff: null, viewer: 'b' });
+    m.submit({ move: 'reply', payload: {} });
+    expect(m.store.getState()).toMatchObject({ handoff: null, viewer: 'a' });
   });
 });

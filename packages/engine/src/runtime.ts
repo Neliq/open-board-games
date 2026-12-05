@@ -128,6 +128,10 @@ export function applyMove<G>(
         awaitAnswers: (players, moves) => {
           if (answering) throw new EngineError('cannot await answers while answering');
           if (players.length === 0) return;
+          if (moves.length === 0) throw new EngineError('awaitAnswers needs at least one move');
+          for (const m of moves) {
+            if (!Object.hasOwn(def.moves, m)) throw new EngineError(`unknown awaited move: ${m}`);
+          }
           if (new Set(players).size !== players.length) throw new EngineError('duplicate awaited players');
           for (const p of players) {
             if (p === draft.ctx.currentPlayer) throw new EngineError('cannot await the current player');
@@ -152,6 +156,7 @@ export function applyMove<G>(
         if (draft.ctx.awaiting.players.length === 0) delete draft.ctx.awaiting;
       }
       if (awaitRequest) draft.ctx.awaiting = awaitRequest;
+      if (awaitRequest && endTurnRequested) throw new EngineError('a move cannot await answers and end the turn');
       if (newPhase !== undefined) {
         if (def.phases && !Object.hasOwn(def.phases, newPhase)) {
           throw new EngineError(`Unknown phase: ${newPhase}`);
