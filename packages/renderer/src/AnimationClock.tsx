@@ -1,3 +1,5 @@
+'use client';
+
 import { createContext, type ReactNode } from 'react';
 import { DEFAULT_CLOCK, type AnimationClock } from './clock';
 

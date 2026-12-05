@@ -1,3 +1,5 @@
+'use client';
+
 import { PerspectiveCamera } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';

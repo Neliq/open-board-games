@@ -1,9 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import type { ComponentProps } from 'react';
 import type { GameState, PlayerId, Seat } from '@obg/engine';
-import type { LilyLeapG } from '@obg/lily-leap';
+import { lilyLeapManifest, lilyLeapRules, type LilyLeapG } from '@obg/lily-leap';
 import type { LilyLeapOverlay } from '@obg/lily-leap/view';
-import type { GameClientModule } from '../game-modules';
+import { GAMES, type GameClientModule } from '../game-modules';
+
+describe('GAMES diagram support [P3]', () => {
+  const mod = GAMES[lilyLeapManifest.id]!;
+
+  it('gives the Lily Leap module a Scene and a stage camera', () => {
+    expect(mod.Scene).toBeTypeOf('function');
+    expect(mod.stage.camera.position).toHaveLength(3);
+    expect(mod.stage.fitWidth).toBeGreaterThan(0);
+  });
+
+  it('has every scenario id the rulebook references', () => {
+    const ids = lilyLeapRules.sections.flatMap((s) => (s.diagrams ?? []).map((d) => d.scenario));
+    expect(ids.length).toBeGreaterThan(0);
+    for (const id of ids) expect(mod.scenarios[id], id).toBeDefined();
+  });
+});
 
 type Slot = NonNullable<GameClientModule<LilyLeapG>['Overlay']>;
 
