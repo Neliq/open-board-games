@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { Vector3 } from 'three';
 import { ease } from './animation/tween';
-import { fitWidth as fit, presetValues, type CameraPreset } from './camera';
+import { cameraMoveKind, fitWidth as fit, presetValues, type AppliedCamera, type CameraPreset } from './camera';
 
 const MOVE_SECONDS = 0.9;
 
@@ -16,18 +16,45 @@ interface Move {
 }
 
 /**
- * Orbit controls plus an eased move to `preset` whenever it changes. With `fitWidth`, the preset
- * is first pulled back so that width fits the viewport (re-fitted when the canvas is resized).
+ * Orbit controls plus a move to `preset` whenever it changes: the first placement snaps, later
+ * changes ease. With `fitWidth`, the preset is first pulled back so that width fits the viewport
+ * (re-fitted when the canvas is resized, unless the user has orbited since the last base change).
  */
 export function CameraRig({ preset, fitWidth, fov = 40 }: { preset: CameraPreset; fitWidth?: number; fov?: number }) {
   const camera = useThree((s) => s.camera);
   const aspect = useThree((s) => (s.size.height > 0 ? s.size.width / s.size.height : 1));
   const controls = useThree((s) => s.controls) as { target: Vector3; update(): void } | null;
   const move = useRef<Move | null>(null);
+  const applied = useRef<AppliedCamera | null>(null);
+  const userOrbited = useRef(false);
   // Primitive deps: an inline-built but equal preset must not restart the move.
+  const [bx, by, bz, btx, bty, btz] = presetValues(preset);
   const [px, py, pz, tx, ty, tz] = presetValues(fitWidth === undefined ? preset : fit(preset, fitWidth, aspect, fov));
 
   useEffect(() => {
+    const next: AppliedCamera = {
+      base: { position: [bx, by, bz], target: [btx, bty, btz] },
+      fitted: { position: [px, py, pz], target: [tx, ty, tz] },
+    };
+    const prev = applied.current;
+    if (prev && presetValues(prev.base).some((v, i) => v !== presetValues(next.base)[i])) userOrbited.current = false;
+    const kind = cameraMoveKind(prev, next, userOrbited.current);
+    if (kind === 'none') return;
+    if (kind === 'snap') {
+      move.current = null;
+      camera.position.set(px, py, pz);
+      if (controls) {
+        controls.target.set(tx, ty, tz);
+        controls.update();
+      } else {
+        camera.lookAt(tx, ty, tz);
+      }
+      // Without controls yet the orientation is only approximate; keep `applied` unset so the
+      // snap is redone against the controls once they exist.
+      applied.current = controls ? next : null;
+      return;
+    }
+    applied.current = next;
     move.current = {
       t: 0,
       fromPos: camera.position.clone(),
@@ -35,7 +62,7 @@ export function CameraRig({ preset, fitWidth, fov = 40 }: { preset: CameraPreset
       toPos: new Vector3(px, py, pz),
       toTarget: new Vector3(tx, ty, tz),
     };
-  }, [camera, controls, px, py, pz, tx, ty, tz]);
+  }, [camera, controls, bx, by, bz, btx, bty, btz, px, py, pz, tx, ty, tz]);
 
   useFrame((_, dt) => {
     const m = move.current;
@@ -55,6 +82,9 @@ export function CameraRig({ preset, fitWidth, fov = 40 }: { preset: CameraPreset
       minDistance={6}
       maxDistance={40}
       maxPolarAngle={Math.PI / 2 - 0.05}
+      onStart={() => {
+        userOrbited.current = true;
+      }}
     />
   );
 }

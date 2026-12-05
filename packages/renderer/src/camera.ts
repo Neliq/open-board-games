@@ -39,3 +39,24 @@ export function samePreset(a: CameraPreset, b: CameraPreset): boolean {
   const y = presetValues(b);
   return x.every((v, i) => v === y[i]);
 }
+
+export interface AppliedCamera {
+  base: CameraPreset;
+  fitted: CameraPreset;
+}
+
+/**
+ * How the camera should react to a (re)computed preset. A changed base (focus change) always
+ * eases, even after the user orbited; a pure refit (viewport resize) eases only if the user has
+ * not orbited, so a resize never yanks a camera the user placed. All comparisons are by value.
+ */
+export function cameraMoveKind(
+  prev: AppliedCamera | null,
+  next: AppliedCamera,
+  userOrbited: boolean,
+): 'snap' | 'ease' | 'none' {
+  if (!prev) return 'snap';
+  if (!samePreset(prev.base, next.base)) return 'ease';
+  if (!samePreset(prev.fitted, next.fitted)) return userOrbited ? 'none' : 'ease';
+  return 'none';
+}

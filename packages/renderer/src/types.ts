@@ -1,4 +1,5 @@
 import type { GameEvent, GameState, MoveRequest } from '@obg/engine';
+import type { CameraPreset } from './camera';
 
 export interface GameViewProps<G> {
   view: GameState<G>;
@@ -6,4 +7,8 @@ export interface GameViewProps<G> {
   canAct: boolean;
   onMove(r: MoveRequest): void;
   onAnimationsDone(): void;
+  /** Overrides the game's own camera (rulebook diagrams, tutorial focus). */
+  focus?: CameraPreset;
+  /** Entity ids to glow (tutorial coaching, rulebook callouts). */
+  highlight?: readonly string[];
 }

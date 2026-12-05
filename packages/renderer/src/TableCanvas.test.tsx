@@ -1,6 +1,29 @@
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { describe, expect, it, vi } from 'vitest';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { PICK_MAX_DRAG_PX, PICK_MAX_DRAG_PX_TOUCH, Pickable, pickMaxDrag } from './Pickable';
+import { TableStage } from './TableStage';
+
+describe('TableStage controls={false}', () => {
+  it('places the default camera at the preset on the first frame (no ease from a stale position)', async () => {
+    const P = { position: [3, 9, 11] as [number, number, number], target: [1, 0, 2] as [number, number, number] };
+    const renderer = await ReactThreeTestRenderer.create(
+      <TableStage camera={P} controls={false}>
+        <mesh />
+      </TableStage>,
+    );
+    await renderer.advanceFrames(1, 0.016);
+    const cam = renderer.scene.children.map((c) => c.instance).find((o) => o instanceof PerspectiveCamera) as
+      | PerspectiveCamera
+      | undefined;
+    expect(cam).toBeDefined();
+    expect(cam!.position.toArray()).toEqual([...P.position]);
+    const dir = cam!.getWorldDirection(new Vector3());
+    const want = new Vector3(...P.target).sub(new Vector3(...P.position)).normalize();
+    expect(dir.distanceTo(want)).toBeLessThan(1e-6);
+    await renderer.unmount();
+  });
+});
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

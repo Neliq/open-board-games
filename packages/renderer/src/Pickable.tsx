@@ -1,3 +1,4 @@
+import { useThree } from '@react-three/fiber';
 import { useEffect, useState, type ReactNode } from 'react';
 
 /**
@@ -14,18 +15,26 @@ export function pickMaxDrag(pointerType: string | undefined): number {
   return pointerType === 'touch' || pointerType === 'pen' ? PICK_MAX_DRAG_PX_TOUCH : PICK_MAX_DRAG_PX;
 }
 
+function setCursor(el: HTMLElement, value: string): void {
+  el.style.cursor = value;
+}
+
 export function Pickable(p: { enabled: boolean; highlighted?: boolean; onPick(): void; children: ReactNode }) {
   const { enabled, highlighted = false, onPick, children } = p;
   const [hovered, setHovered] = useState(false);
   const active = enabled && hovered;
 
+  // The cursor belongs to this canvas, not the page: several canvases/views may share a document.
+  const gl = useThree((s) => s.gl);
+
   useEffect(() => {
     if (!active) return;
-    document.body.style.cursor = 'pointer';
+    const el = gl.domElement;
+    setCursor(el, 'pointer');
     return () => {
-      document.body.style.cursor = '';
+      setCursor(el, '');
     };
-  }, [active]);
+  }, [active, gl]);
 
   return (
     <group
