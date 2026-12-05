@@ -45,26 +45,26 @@ export const handOf = (s: S, p: PlayerId): Bag<Resource> => s.g.hands[p] ?? {};
 export const holdLimit = (s: S, p: PlayerId): number => (hasCharter(s, p, 'granary') ? GRANARY_LIMIT : HOLD_LIMIT);
 
 /**
- * What the current dice give each player: every distinct number once, per face-up tile showing it
- * (the storm's tile is silent, except for Storm Ward holders); camps take 1, villages 2. A Timber
- * Mill adds 1 timber once when the roll gave its owner any.
+ * What the current dice give: only the roller (the current player) collects. Every distinct number
+ * counts once, per face-up tile showing it (the storm's tile is silent, except with a Storm Ward);
+ * the roller's camps take 1, villages 2. A Timber Mill adds 1 timber once when the roll gave any.
+ * Keyed by player, holding just the roller.
  */
 export function production(s: S): Record<PlayerId, Bag<Resource>> {
-  const out: Record<PlayerId, Bag<Resource>> = Object.fromEntries(s.ctx.players.map((p) => [p, {}]));
+  const roller = s.ctx.currentPlayer;
+  const gain: Bag<Resource> = {};
   const faces = new Set(s.g.dice ?? []);
   for (const [corner, b] of Object.entries(s.g.buildings)) {
-    const gain = out[b.owner]!;
+    if (b.owner !== roller) continue;
     for (const k of BOARD.corners[corner]!.hexes) {
       const tile = tileAt(s, k);
       if (!tile || !faces.has(tile.face)) continue;
-      if (s.g.storm === k && !hasCharter(s, b.owner, 'stormWard')) continue;
+      if (s.g.storm === k && !hasCharter(s, roller, 'stormWard')) continue;
       add(gain, { [YIELD[tile.kind]]: b.kind === 'village' ? 2 : 1 });
     }
   }
-  for (const [p, gain] of Object.entries(out)) {
-    if (gain.timber && hasCharter(s, p, 'timberMill')) gain.timber++;
-  }
-  return out;
+  if (gain.timber && hasCharter(s, roller, 'timberMill')) gain.timber++;
+  return { [roller]: gain };
 }
 
 /** Why the storm cannot go to `hex` (null = off the map); null when it can. */

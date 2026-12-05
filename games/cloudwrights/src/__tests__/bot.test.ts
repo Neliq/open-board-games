@@ -53,15 +53,21 @@ describe('bot plays legal moves to a finish', () => {
       }
       expect(s.ctx.gameover).toBeDefined();
     }
-  });
+  }, 30_000);
 
-  it('wins every game within 600 turns', () => {
+  it('wins every game within 600 turns, at 10–22 own turns per player on average', () => {
+    let own = 0;
     for (const { seed, players } of games) {
       const r = simulate({ players, seed });
       expect(r.winner, `seed ${seed}, ${players} players`).not.toBeNull();
       expect(r.turns).toBeLessThanOrEqual(600);
+      // Turns after the opening placements (2 per seat), per player.
+      own += (r.turns - 2 * players) / players;
     }
-  });
+    const average = own / games.length;
+    expect(average).toBeGreaterThanOrEqual(10);
+    expect(average).toBeLessThanOrEqual(22);
+  }, 30_000);
 
   it('reports no winner when the turn cap runs out', () => {
     expect(simulate({ players: 3, seed: 1, maxTurns: 10 })).toEqual({ winner: null, turns: 10 });

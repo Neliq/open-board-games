@@ -108,8 +108,9 @@ both.
 1. **Roll** both dice.
 2. **Nudge** (optional): pay 1 gold per step to move a die up or down by one (stays within 1–6). Any
    number of steps, before production.
-3. **Produce:** for each **distinct** number showing, every face-up tile with that face and no storm
-   gives each adjacent camp 1 and each adjacent village 2 of its resource, to the building's owner.
+3. **Produce:** only the **roller** collects. For each **distinct** number showing, every face-up tile
+   with that face and no storm gives each of the roller's adjacent camps 1 and villages 2 of its
+   resource. Other players' buildings produce nothing on someone else's roll.
 4. **Storm** (only if the dice show a **double** after nudging): the roller moves the storm to any
    face-up tile, or off the map. The storm's tile produces nothing until it moves. Nobody is robbed.
 5. **Act**, in any order, any number of times: build, buy cards, play one event card (max one per
@@ -117,6 +118,8 @@ both.
    given 3-for-1), make **trade offers** (§4.6).
 6. **End:** if you hold more than **10** resources (gold counts), return the excess of your choice.
    Then the turn passes clockwise.
+
+Changed 2026-12-05 after simulation: with everyone collecting on every roll, bot games ended in 5–8 turns per player; roller-only production gives ~15 at every player count.
 
 ### 4.6 Player trading
 - During step 5 the active player may post an **offer**: give a non-empty set, want a non-empty set

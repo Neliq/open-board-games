@@ -89,7 +89,23 @@ describe('production', () => {
   });
 
   it('players without buildings on the tile get nothing', () => {
-    expect(production(table({ ...base, dice: [4, 2] })).p1).toEqual({});
+    expect(production(table({ ...base, dice: [4, 2] }))).toEqual({ p0: { timber: 1, stone: 1 } });
+  });
+
+  it("only the roller collects: other players' buildings give nothing on someone else's roll", () => {
+    const P1 = corner('0,0', '-1,0', '0,-1');
+    const tiles = { ...base.tiles, '-1,0': { kind: 'fields' as const, face: 4 }, '0,-1': { kind: 'crystal' as const, face: 2 } };
+    const buildings = { [C]: { owner: 'p0', kind: 'camp' as const }, [P1]: { owner: 'p1', kind: 'village' as const } };
+    const s = table({ buildings, tiles, dice: [4, 2] });
+    expect(production(s)).toEqual({ p0: { timber: 1, stone: 1 } });
+    const r = ok(move(s, 'produce'));
+    expect(r.state.g.hands.p0).toEqual({ timber: 1, stone: 1 });
+    expect(r.state.g.hands.p1).toEqual({});
+    expect(r.events).toContainEqual({ type: 'Produced', gains: { p0: { timber: 1, stone: 1 } } });
+    // On p1's roll the same dice pay p1's village and nothing to p0.
+    expect(production(table({ buildings, tiles, dice: [4, 2], current: 'p1' }))).toEqual({
+      p1: { timber: 2, grain: 2, crystal: 2 },
+    });
   });
 
   it('face-down tiles do not produce', () => {
