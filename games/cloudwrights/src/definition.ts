@@ -12,10 +12,13 @@ import {
   type NudgePayload,
   type StormPayload,
 } from './moves/roll';
+import { applyBuild, enumerateBuild, isBuildLegal, type BuildPayload } from './moves/build';
 import { applyEndTurn, enumerateEndTurn, isEndTurnLegal, type EndTurnPayload } from './moves/turn';
 import { RESOURCES } from './constants';
 import { applyPlace, enumeratePlace, isPlaceLegal, snakeOrder, type PlacePayload } from './moves/setup';
 import { setupCloudwrights } from './setup';
+import { pointsOf } from './queries';
+import { WIN_POINTS } from './constants';
 import type { CloudwrightsG } from './state';
 
 export type CloudwrightsMoves = {
@@ -24,6 +27,7 @@ export type CloudwrightsMoves = {
   nudge: NudgePayload;
   produce: Record<string, never>;
   moveStorm: StormPayload;
+  build: BuildPayload;
   endTurn: EndTurnPayload;
 };
 
@@ -39,8 +43,12 @@ export const cloudwrights: GameDefinition<CloudwrightsG, CloudwrightsMoves> = de
     roll: { moves: ['roll'] },
     nudge: { moves: ['nudge', 'produce'] },
     storm: { moves: ['moveStorm'] },
-    act: { moves: ['endTurn'] },
+    act: { moves: ['build', 'endTurn'] },
   },
+  endIf: (s) =>
+    s.ctx.phase !== 'setup' && pointsOf(s, s.ctx.currentPlayer) >= WIN_POINTS
+      ? { winners: [s.ctx.currentPlayer], reason: 'points' }
+      : undefined,
   moves: {
     place: {
       payload: z.object({ corner: z.string(), edge: z.string() }),
@@ -61,6 +69,12 @@ export const cloudwrights: GameDefinition<CloudwrightsG, CloudwrightsMoves> = de
       isLegal: isStormLegal,
       enumerate: enumerateStorm,
       apply: applyStorm,
+    },
+    build: {
+      payload: z.object({ kind: z.enum(['bridge', 'camp', 'village']), at: z.string() }),
+      isLegal: isBuildLegal,
+      enumerate: enumerateBuild,
+      apply: applyBuild,
     },
     endTurn: {
       payload: z.object({ discard: z.partialRecord(z.enum(RESOURCES), z.number()).optional() }),
