@@ -110,6 +110,16 @@ export default defineGame({
 
 **TypeScript** · **Next.js** · **React Three Fiber** + drei · **Rapier** physics · postprocessing · **shadcn/ui** + Tailwind · Motion · Zustand · **Colyseus** · **SQLite** + Drizzle · Better Auth · Vitest · Playwright · Docker + Caddy
 
+## 🚀 Self-hosting
+
+The web app is a plain Next.js server with no database or env vars yet. [`railpack.json`](railpack.json) tells [Railpack](https://railpack.com) how to build and start it, so a Coolify deploy is just:
+
+1. **New Resource → Public/Private Repository**, pick this repo and the `main` branch.
+2. **Build Pack: Railpack** (base directory `/`).
+3. **Ports Exposes: `3000`**, set your domain, and **Deploy**. Pushes to `main` redeploy automatically once the GitHub App or webhook is connected.
+
+Railpack runs `pnpm install` and `pnpm build` (Turbo builds `apps/web`), then starts it with `pnpm --filter @obg/web start`, which listens on `$PORT` (default 3000).
+
 ## 🗺️ Roadmap
 
 - [x] Architecture & component catalog
