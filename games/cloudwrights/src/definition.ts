@@ -12,6 +12,20 @@ import {
   type NudgePayload,
   type StormPayload,
 } from './moves/roll';
+import {
+  applyBuyCard,
+  applyLevyGive,
+  applyPlayEvent,
+  enumerateBuyCard,
+  enumerateLevyGive,
+  enumeratePlayEvent,
+  isBuyCardLegal,
+  isLevyGiveLegal,
+  isPlayEventLegal,
+  type BuyCardPayload,
+  type LevyGivePayload,
+  type PlayEventPayload,
+} from './moves/cards';
 import { applyBuild, enumerateBuild, isBuildLegal, type BuildPayload } from './moves/build';
 import { applyEndTurn, enumerateEndTurn, isEndTurnLegal, type EndTurnPayload } from './moves/turn';
 import {
@@ -51,6 +65,9 @@ export type CloudwrightsMoves = {
   offer: OfferPayload;
   answer: AnswerPayload;
   pickPartner: PickPartnerPayload;
+  buyCard: BuyCardPayload;
+  playEvent: PlayEventPayload;
+  levyGive: LevyGivePayload;
 };
 
 export const cloudwrights: GameDefinition<CloudwrightsG, CloudwrightsMoves> = defineGame({
@@ -65,7 +82,7 @@ export const cloudwrights: GameDefinition<CloudwrightsG, CloudwrightsMoves> = de
     roll: { moves: ['roll'] },
     nudge: { moves: ['nudge', 'produce'] },
     storm: { moves: ['moveStorm'] },
-    act: { moves: ['build', 'endTurn', 'bankTrade', 'offer', 'answer', 'pickPartner'] },
+    act: { moves: ['build', 'endTurn', 'bankTrade', 'offer', 'answer', 'pickPartner', 'buyCard', 'playEvent', 'levyGive'] },
   },
   endIf: (s) =>
     s.ctx.phase !== 'setup' && pointsOf(s, s.ctx.currentPlayer) >= WIN_POINTS
@@ -125,6 +142,28 @@ export const cloudwrights: GameDefinition<CloudwrightsG, CloudwrightsMoves> = de
       isLegal: isPickPartnerLegal,
       enumerate: enumeratePickPartner,
       apply: applyPickPartner,
+    },
+    buyCard: {
+      payload: z.object({ card: z.string() }),
+      isLegal: isBuyCardLegal,
+      enumerate: enumerateBuyCard,
+      apply: applyBuyCard,
+    },
+    playEvent: {
+      payload: z.object({
+        card: z.string(),
+        hex: z.string().nullable().optional(),
+        take: z.partialRecord(z.enum(BASE), z.number()).optional(),
+      }),
+      isLegal: isPlayEventLegal,
+      enumerate: enumeratePlayEvent,
+      apply: applyPlayEvent,
+    },
+    levyGive: {
+      payload: z.object({ resource: z.enum(RESOURCES) }),
+      isLegal: isLevyGiveLegal,
+      enumerate: enumerateLevyGive,
+      apply: applyLevyGive,
     },
     endTurn: {
       payload: z.object({ discard: z.partialRecord(z.enum(RESOURCES), z.number()).optional() }),

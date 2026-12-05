@@ -1,4 +1,4 @@
-import type { CornerId, EdgeId } from '@obg/components/boards/hex';
+import type { CornerId, EdgeId, HexKey } from '@obg/components/boards/hex';
 import { payWithWild, subtract, add, type Bag } from '@obg/components/resources';
 import { moveEntities, type GameState, type MoveApi, type PlayerId } from '@obg/engine';
 import { hasCharter } from '../cards';
@@ -81,26 +81,39 @@ export function enumerateBuild(s: S, p: PlayerId): BuildPayload[] {
 }
 
 /**
- * Flips every face-down tile on `edge` face up: each pays `p` 1 gold (2 with a Prospector), counts
- * as one of their flips and may take the Pathfinder banner. A tile flipped now produces from the
- * next roll on.
+ * Flips the face-down tile at `hex` (if any) face up: it pays `p` 1 gold (2 with a Prospector) and
+ * counts as one of their flips. A tile flipped now produces from the next roll on.
  */
-export function explore(d: S, p: PlayerId, edge: EdgeId, api: Pick<MoveApi<unknown>, 'emit'>): void {
-  for (const hex of BOARD.edges[edge]!.hexes) {
-    const tile = d.table.zones[ids.frontier(hex)]?.entities[0];
-    if (tile === undefined) continue;
-    moveEntities(d.table, [tile], ids.island(hex));
-    add((d.g.hands[p] ??= {}), { gold: hasCharter(d, p, 'prospector') ? 2 : 1 });
-    d.g.flips[p] = (d.g.flips[p] ?? 0) + 1;
-    const { kind, face } = d.table.entities[tile]!.props as unknown as TileProps;
-    api.emit({ type: 'Flipped', hex, tile: { kind, face }, player: p });
-  }
+export function flipTile(d: S, p: PlayerId, hex: HexKey, api: Pick<MoveApi<unknown>, 'emit'>): void {
+  const tile = d.table.zones[ids.frontier(hex)]?.entities[0];
+  if (tile === undefined) return;
+  moveEntities(d.table, [tile], ids.island(hex));
+  add((d.g.hands[p] ??= {}), { gold: hasCharter(d, p, 'prospector') ? 2 : 1 });
+  d.g.flips[p] = (d.g.flips[p] ?? 0) + 1;
+  const { kind, face } = d.table.entities[tile]!.props as unknown as TileProps;
+  api.emit({ type: 'Flipped', hex, tile: { kind, face }, player: p });
+}
+
+/** Gives `p` the Pathfinder banner when their flips now beat the holder's. */
+function claimBanner(d: S, p: PlayerId, api: Pick<MoveApi<unknown>, 'emit'>): void {
   const mine = d.g.flips[p] ?? 0;
   const holder = d.g.banner;
   if (holder !== p && mine >= BANNER_MIN && (holder === null || mine > (d.g.flips[holder] ?? 0))) {
     d.g.banner = p;
     api.emit({ type: 'BannerTaken', player: p });
   }
+}
+
+/** Flips one tile and settles the banner (Expedition). */
+export function exploreTile(d: S, p: PlayerId, hex: HexKey, api: Pick<MoveApi<unknown>, 'emit'>): void {
+  flipTile(d, p, hex, api);
+  claimBanner(d, p, api);
+}
+
+/** Flips every face-down tile on `edge` face up (see `flipTile`) and settles the banner. */
+export function explore(d: S, p: PlayerId, edge: EdgeId, api: Pick<MoveApi<unknown>, 'emit'>): void {
+  for (const hex of BOARD.edges[edge]!.hexes) flipTile(d, p, hex, api);
+  claimBanner(d, p, api);
 }
 
 export function applyBuild(d: S, api: MoveApi<BuildPayload>): void {
