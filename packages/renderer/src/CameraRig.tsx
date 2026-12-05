@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 import { Vector3 } from 'three';
 import { ease } from './animation/tween';
 import { useActiveCameraOverride } from './CameraOverride';
-import { cameraMoveKind, fitWidth as fit, presetValues, type AppliedCamera, type CameraPreset } from './camera';
+import { cameraMoveKind, fitWidth as fit, maxOrbitDistance, presetValues, type AppliedCamera, type CameraPreset } from './camera';
 
 const MOVE_SECONDS = 0.9;
 
@@ -94,7 +94,7 @@ export function CameraRig({
       makeDefault
       enablePan={false}
       minDistance={6}
-      maxDistance={40}
+      maxDistance={maxOrbitDistance({ position: [px, py, pz], target: [tx, ty, tz] })}
       maxPolarAngle={Math.PI / 2 - 0.05}
       onStart={() => {
         userOrbited.current = true;

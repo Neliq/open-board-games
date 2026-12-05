@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import type { BotFn, GameDefinition, GameManifest, GameState, PlayerId, Scenario, Seat, Tutorial } from '@obg/engine';
-import type { CameraPreset, GameViewProps } from '@obg/renderer';
+import type { CameraPreset, GameViewProps, TableLighting } from '@obg/renderer';
 import { chooseBotMove, lilyLeap, lilyLeapManifest, lilyLeapScenarios, lilyLeapTutorial } from '@obg/lily-leap';
 import { LILY_LEAP_STAGE, LilyLeapOverlay, LilyLeapReveal, LilyLeapScene, LilyLeapTable, SecretCard } from '@obg/lily-leap/view';
 
@@ -13,8 +13,8 @@ export interface GameClientModule<G> {
   Table: ComponentType<GameViewProps<G>>;
   /** The scene without table chrome or input, for rulebook diagrams and the tutorial. */
   Scene: ComponentType<GameViewProps<G>>;
-  /** The scene's default camera and the width it needs in view. */
-  stage: { camera: CameraPreset; fitWidth?: number };
+  /** The scene's default camera and the width it needs in view, plus its ground, background and light colours. */
+  stage: { camera: CameraPreset; fitWidth?: number; ground?: boolean; background?: string; lighting?: TableLighting };
   /** Teaching scenarios by id (the rulebook's diagrams and the tutorial replay them). */
   scenarios: Record<string, Scenario<G>>;
   /** The guided tutorial, if the game has one (`/learn/<id>`). */

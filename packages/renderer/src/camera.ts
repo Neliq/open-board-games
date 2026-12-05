@@ -29,6 +29,12 @@ export function fitWidth(p: CameraPreset, width: number, aspect: number, fovDeg:
   return { position: [p.target[0] + d[0] * k, p.target[1] + d[1] * k, p.target[2] + d[2] * k], target: p.target };
 }
 
+/** The farthest the orbit controls may go: never closer to the table than the fitted preset needs, plus slack. */
+export function maxOrbitDistance(fitted: CameraPreset, floor = 40): number {
+  const d = Math.hypot(...fitted.position.map((v, i) => v - fitted.target[i]!));
+  return Math.max(floor, d * 1.25);
+}
+
 /** Flat numeric form of a preset; use as effect deps so a re-created but equal preset is a no-op. */
 export function presetValues(p: CameraPreset): [number, number, number, number, number, number] {
   return [p.position[0], p.position[1], p.position[2], p.target[0], p.target[1], p.target[2]];

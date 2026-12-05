@@ -19,6 +19,7 @@ export { hashSeed, mulberry32 } from './random';
 export { useReducedMotion } from './motion';
 export { useClockedFrame } from './useClockedFrame';
 export { CameraOverrideProvider, useCameraOverride } from './CameraOverride';
+export { WaterMaterial } from './WaterMaterial';
 export { TableEffects } from './TableEffects';
 export { PICK_MAX_DRAG_PX, PICK_MAX_DRAG_PX_TOUCH, Pickable, pickMaxDrag } from './Pickable';
 export type { GameViewProps } from './types';

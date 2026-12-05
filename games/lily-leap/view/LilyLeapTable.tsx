@@ -9,22 +9,22 @@ import {
   TableCanvas,
   ease,
   hopArc,
-  overviewPreset,
   useAnimationQueue,
   type AnimStep,
   type CameraPreset,
   type GameViewProps,
+  type TableLighting,
   type Vec3,
 } from '@obg/renderer';
 import { BOARD, FROG_COLORS, frogNode, ids, type FrogColor, type LilyLeapG } from '../src';
 import { planAnimations, type AnimPlan } from './animations';
 import { DIE_HEX, Frog } from './Frog';
+import { Island } from './Island';
 import {
   BANK_Y,
   FROG_HEIGHT,
   PAD_SIZE,
   PAD_TOP,
-  RIVER_CENTER_X,
   bankSlot,
   frogRestPositions,
   padPosition,
@@ -36,16 +36,18 @@ import { strings } from './strings.en';
 
 const IDLE: Selection = { kind: 'idle' };
 const NO_HIGHLIGHTS: ReadonlyMap<NodeId, HighlightKind> = new Map();
+/** Three-quarter view of the whole island from the front and above, aimed at the middle of the play area. */
 const CAMERA: CameraPreset = (() => {
-  // The overview frames the long river from quite far; pull it in a bit so frogs read clearly.
-  const o = overviewPreset(tableBounds());
-  const k = 0.68;
+  const { min, max } = tableBounds();
+  const target: Vec3 = [(min[0] + max[0]) / 2, 0, (min[2] + max[2]) / 2];
+  const distance = 28;
+  const elevation = (42 * Math.PI) / 180;
   const position: Vec3 = [
-    o.target[0] + (o.position[0] - o.target[0]) * k,
-    o.target[1] + (o.position[1] - o.target[1]) * k,
-    o.target[2] + (o.position[2] - o.target[2]) * k,
+    target[0],
+    target[1] + Math.sin(elevation) * distance,
+    target[2] + Math.cos(elevation) * distance,
   ];
-  return { position, target: o.target };
+  return { position, target };
 })();
 /** Bank to lotus; the camera backs off on narrow viewports so both ends stay in view. */
 const TABLE_WIDTH = (() => {
@@ -53,7 +55,20 @@ const TABLE_WIDTH = (() => {
   return max[0] - min[0];
 })();
 /** The scene's default camera and the width it needs in view; shared by the table and rulebook diagrams. */
-export const LILY_LEAP_STAGE: { camera: CameraPreset; fitWidth: number } = { camera: CAMERA, fitWidth: TABLE_WIDTH };
+export const LILY_LEAP_STAGE: {
+  camera: CameraPreset;
+  fitWidth: number;
+  ground: boolean;
+  background: string;
+  lighting: TableLighting;
+} = {
+  camera: CAMERA,
+  fitWidth: TABLE_WIDTH,
+  // The island carries its own sea; the default ground plane would show through it.
+  ground: false,
+  background: '#0f2a2d',
+  lighting: { key: '#ffe7c2', sky: '#fff4dc', ground: '#2a4a44' },
+};
 const SHORE = '#cfae7e';
 const TAG_COLORS = { bank: SHORE, lotus: '#f4b8cf' };
 const HOP_HEIGHT = 0.7;
@@ -310,7 +325,7 @@ export function LilyLeapScene(p: LilyLeapSceneProps) {
 
   return (
     <group>
-      <River />
+      <Island />
       <HexBoard
         board={BOARD}
         size={PAD_SIZE}
@@ -360,34 +375,6 @@ export function LilyLeapScene(p: LilyLeapSceneProps) {
           </group>
         );
       })}
-    </group>
-  );
-}
-
-const WATER = (() => {
-  const { min, max } = tableBounds();
-  const zMax = padPosition('y1')[2] + PAD_SIZE * 1.3;
-  return { x0: min[0] - 0.4, x1: max[0] + 0.6, z0: -zMax, z1: zMax };
-})();
-
-/** Water under the pads, the sandy bank and a light felt strip for the dice. */
-function River() {
-  const { x0, x1, z0, z1 } = WATER;
-  const bankX = bankSlot('green')[0];
-  return (
-    <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[(x0 + x1) / 2, 0.06, (z0 + z1) / 2]} receiveShadow>
-        <planeGeometry args={[x1 - x0, z1 - z0]} />
-        <meshStandardMaterial color="#6fb2d6" roughness={0.25} metalness={0.05} />
-      </mesh>
-      <mesh position={[bankX, BANK_Y / 2, 0]} receiveShadow>
-        <boxGeometry args={[2.2, BANK_Y, z1 - z0]} />
-        <meshStandardMaterial color={SHORE} roughness={0.9} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[RIVER_CENTER_X, 0.005, poolSlot(0, 1)[2]]} receiveShadow>
-        <planeGeometry args={[7.4, 1.8]} />
-        <meshStandardMaterial color="#efe4c8" roughness={1} />
-      </mesh>
     </group>
   );
 }
@@ -510,7 +497,13 @@ export function LilyLeapTable(p: GameViewProps<LilyLeapG>) {
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }} aria-label={strings.tableLabel}>
-      <TableCanvas camera={p.focus ?? CAMERA} fitWidth={TABLE_WIDTH}>
+      <TableCanvas
+        camera={p.focus ?? CAMERA}
+        fitWidth={LILY_LEAP_STAGE.fitWidth}
+        ground={LILY_LEAP_STAGE.ground}
+        background={LILY_LEAP_STAGE.background}
+        lighting={LILY_LEAP_STAGE.lighting}
+      >
         <LilyLeapScene {...p} sel={sel} onSelect={onSelect} />
       </TableCanvas>
       {inputOn && <SelectionHint sel={sel} onSelect={onSelect} onMove={onMove} />}

@@ -3,11 +3,27 @@
 import { View } from '@react-three/drei';
 import { useRef, type ComponentType } from 'react';
 import type { DiagramRef, GameDefinition, Scenario } from '@obg/engine';
-import { AnimationClockProvider, QualityProvider, TableStage, type CameraPreset, type GameViewProps } from '@obg/renderer';
+import {
+  AnimationClockProvider,
+  QualityProvider,
+  TableStage,
+  type CameraPreset,
+  type GameViewProps,
+  type TableLighting,
+} from '@obg/renderer';
 import { useInView } from './useInView';
 import { useScriptLoop } from './useScriptLoop';
 
 const noop = () => undefined;
+
+/** A game's default stage: its camera and width, plus an optional ground, background and light colours. */
+export interface DiagramStage {
+  camera: CameraPreset;
+  fitWidth?: number;
+  ground?: boolean;
+  background?: string;
+  lighting?: TableLighting;
+}
 
 /** Everything that lives inside the `<View>`: a scenario loop driving a read-only scene. */
 function DiagramScene<G>(p: {
@@ -16,16 +32,21 @@ function DiagramScene<G>(p: {
   def: GameDefinition<G, any>;
   scenario: Scenario<G>;
   Scene: ComponentType<GameViewProps<G>>;
-  stage: { camera: CameraPreset; fitWidth?: number };
+  stage: DiagramStage;
   paused: boolean;
 }) {
   const { diagram, stage, Scene, paused } = p;
   const { view, pending, onAnimationsDone } = useScriptLoop({ def: p.def, scenario: p.scenario, paused });
-  const fit = stage.fitWidth !== undefined ? { fitWidth: stage.fitWidth } : {};
+  const look = {
+    ...(stage.fitWidth !== undefined ? { fitWidth: stage.fitWidth } : {}),
+    ...(stage.ground !== undefined ? { ground: stage.ground } : {}),
+    ...(stage.background !== undefined ? { background: stage.background } : {}),
+    ...(stage.lighting !== undefined ? { lighting: stage.lighting } : {}),
+  };
   return (
     <AnimationClockProvider value={{ paused, timeScale: 1 }}>
       <QualityProvider value="diagram">
-        <TableStage controls={false} camera={diagram.camera ?? stage.camera} {...fit}>
+        <TableStage controls={false} camera={diagram.camera ?? stage.camera} {...look}>
           <Scene
             view={view}
             pending={pending}
@@ -51,7 +72,7 @@ export function RuleDiagram<G>(p: {
   def: GameDefinition<G, any>;
   scenario: Scenario<G>;
   Scene: ComponentType<GameViewProps<G>>;
-  stage: { camera: CameraPreset; fitWidth?: number };
+  stage: DiagramStage;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const { inView, everInView } = useInView(box);

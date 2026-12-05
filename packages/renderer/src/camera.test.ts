@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cameraMoveKind, fitWidth, overviewPreset, presetValues, samePreset } from './camera';
+import { cameraMoveKind, fitWidth, maxOrbitDistance, overviewPreset, presetValues, samePreset } from './camera';
 
 describe('cameraMoveKind', () => {
   const A = { position: [0, 6, 8] as [number, number, number], target: [0, 0, 0] as [number, number, number] };
@@ -67,5 +67,16 @@ describe('fitWidth', () => {
 
   it('pulls back further for narrower viewports', () => {
     expect(dist(fitWidth(preset, 20, 0.6, 40))).toBeGreaterThan(dist(fitWidth(preset, 20, 1.2, 40)));
+  });
+});
+
+describe('maxOrbitDistance', () => {
+  const P = { position: [0, 6, 8] as [number, number, number], target: [0, 0, 0] as [number, number, number] };
+  it('keeps the floor for a near camera', () => {
+    expect(maxOrbitDistance(P)).toBe(40);
+  });
+  it('lets the orbit controls hold a camera fitted far back (phones)', () => {
+    const far = fitWidth(P, 24, 0.46, 40);
+    expect(maxOrbitDistance(far)).toBeGreaterThan(Math.hypot(...far.position));
   });
 });

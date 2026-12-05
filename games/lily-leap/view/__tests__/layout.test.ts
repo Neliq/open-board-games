@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FROG_COLORS } from '../../src';
-import { BANK_Y, FROG_HEIGHT, bankSlot, frogRestPositions, padPosition, poolSlot } from '../layout';
+import { DOCK, TRAY } from '../island';
+import { BANK_Y, FROG_HEIGHT, bankSlot, frogRestPositions, padPosition, poolSlot, tableBounds } from '../layout';
 import { scenario } from './fixtures';
 
 describe('layout', () => {
@@ -28,5 +29,37 @@ describe('layout', () => {
     const slots = [0, 1, 2, 3, 4].map((i) => poolSlot(i, 5));
     for (let i = 1; i < slots.length; i++) expect(slots[i]![0]).toBeGreaterThan(slots[i - 1]![0]);
     for (const s of slots) expect(Math.abs(s[2])).toBeGreaterThan(2);
+  });
+
+  it('stands bank frogs on the dock top, inside the dock', () => {
+    expect(BANK_Y).toBe(DOCK.top);
+    for (const c of FROG_COLORS) {
+      const [x, y, z] = bankSlot(c);
+      expect(y).toBe(DOCK.top);
+      expect(x).toBeGreaterThanOrEqual(DOCK.x0);
+      expect(x).toBeLessThanOrEqual(DOCK.x1);
+      expect(z).toBeGreaterThanOrEqual(DOCK.z0);
+      expect(z).toBeLessThanOrEqual(DOCK.z1);
+    }
+  });
+
+  it('rests the dice on the tray floor', () => {
+    for (let i = 0; i < 5; i++) expect(poolSlot(i, 5)[1]).toBeCloseTo(TRAY.center[1] + 0.12 + 0.4);
+  });
+
+  it('bounds the dock, the tray and every pad', () => {
+    const { min, max } = tableBounds();
+    expect(min[0]).toBeLessThanOrEqual(DOCK.x0);
+    expect(min[2]).toBeLessThanOrEqual(DOCK.z0);
+    expect(max[2]).toBeGreaterThanOrEqual(DOCK.z1);
+    expect(max[0]).toBeGreaterThanOrEqual(TRAY.center[0] + TRAY.width / 2);
+    expect(max[2]).toBeGreaterThanOrEqual(TRAY.center[2] + TRAY.depth / 2);
+    for (const n of ['a1', 'lotus', 'x1', 'y4']) {
+      const [x, , z] = padPosition(n);
+      expect(x - 1).toBeGreaterThanOrEqual(min[0]);
+      expect(x + 1).toBeLessThanOrEqual(max[0]);
+      expect(z - 1).toBeGreaterThanOrEqual(min[2]);
+      expect(z + 1).toBeLessThanOrEqual(max[2]);
+    }
   });
 });
