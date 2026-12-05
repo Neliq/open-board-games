@@ -39,6 +39,8 @@ export interface LocalMatch<G> {
   confirmHandoff(): void;
   runBotTurn(): MoveResult<G> | null;
   restart(seed: number): void;
+  /** Back to the start state (`initial`, or the original seeded match); drops any pending batch. */
+  reset(): void;
 }
 
 const BUSY = { ok: false, kind: 'illegal', error: 'busy' } as const;
@@ -50,6 +52,8 @@ export function createLocalMatch<G>(o: {
   seed: number;
   bot?: BotFn<G>;
   animate?: boolean;
+  /** Start state; replaces createMatch(def, {players, seed}). */
+  initial?: GameState<G>;
 }): LocalMatch<G> {
   const { def, seats, bot } = o;
   const animate = o.animate ?? true;
@@ -72,7 +76,7 @@ export function createLocalMatch<G>(o: {
     return { viewer: cur, handoff: null };
   }
 
-  const initial = createMatch(def, { players, seed: o.seed });
+  const initial = o.initial ?? createMatch(def, { players, seed: o.seed });
   const store = createStore<LocalMatchState<G>>(() => ({
     state: initial,
     pending: null,
@@ -130,6 +134,12 @@ export function createLocalMatch<G>(o: {
       const cur = st.state.ctx.currentPlayer;
       if (seatOf(cur)?.kind !== 'bot') return null;
       return apply(cur, bot(st.state, cur, createRng(botRng)));
+    },
+    reset() {
+      lastHuman = null;
+      botRng = { kind: 'seeded', seed: o.seed ^ 0x5eed, cursor: 0 };
+      const start = o.initial ?? createMatch(def, { players, seed: o.seed });
+      store.setState({ state: start, pending: null, lastError: null, ...turnInfo(start) });
     },
     restart(seed) {
       lastHuman = null;
