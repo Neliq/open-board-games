@@ -346,6 +346,9 @@ function SelectionHint(p: { sel: Selection; onSelect(s: Selection): void; onMove
   );
 }
 
+/** How long after mount a collapsing frame rate demotes the session to lite. */
+const PERF_PROBE_MS = 8000;
+
 /** Lily Leap's table: the 3D scene plus a small DOM strip for hints, ↩ Confirm and Cancel. */
 export function LilyLeapTable(p: GameViewProps<LilyLeapG>) {
   const { view, pending, canAct, onMove } = p;
@@ -371,6 +374,14 @@ export function LilyLeapTable(p: GameViewProps<LilyLeapG>) {
     return () => ro.disconnect();
   }, []);
 
+  // The frame rate is only judged while the table first settles; later dips (a second canvas,
+  // a power-saver cap) must not demote the session for good.
+  const [probing, setProbing] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setProbing(false), PERF_PROBE_MS);
+    return () => clearTimeout(t);
+  }, []);
+
   return (
     <div ref={box} style={{ position: 'relative', width: '100%', height: '100%' }} aria-label={strings.tableLabel}>
       {portrait !== null && (
@@ -383,8 +394,8 @@ export function LilyLeapTable(p: GameViewProps<LilyLeapG>) {
           {...(p.quality ? { quality: p.quality } : {})}
           {...(p.onQualityDecline ? { onEffectsFailed: p.onQualityDecline } : {})}
         >
-          {/* Frame rate collapsing on the high tier drops the session to lite (unmounts once demoted). */}
-          {p.quality !== 'lite' && p.onQualityDecline && <PerformanceMonitor onDecline={p.onQualityDecline} />}
+          {/* Frame rate collapsing on the high tier at the start drops the session to lite. */}
+          {probing && p.quality !== 'lite' && p.onQualityDecline && <PerformanceMonitor onDecline={p.onQualityDecline} />}
           <LilyLeapScene {...p} sel={sel} onSelect={onSelect} />
         </TableCanvas>
       )}

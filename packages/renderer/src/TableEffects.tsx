@@ -1,6 +1,7 @@
 'use client';
 
-import { Bloom, DepthOfField, EffectComposer, Vignette } from '@react-three/postprocessing';
+import { Bloom, DepthOfField, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { ToneMappingMode } from 'postprocessing';
 import { useFrame } from '@react-three/fiber';
 import { Component, useRef, type ReactNode } from 'react';
 import type { Vector3 } from 'three';
@@ -31,7 +32,10 @@ function FocusedDepthOfField() {
   return <DepthOfField ref={dof as never} target={[0, 0, 0]} worldFocusRange={30} bokehScale={1.5} />;
 }
 
-/** Bloom, vignette and a gentle depth of field. Renders nothing (and reports) if the composer fails. */
+/**
+ * Bloom, vignette and a gentle depth of field. Renders nothing (and reports) if the composer fails.
+ * The composer turns off the renderer's tone mapping, so ACES runs last here: high matches lite.
+ */
 export function TableEffects(p: { onEffectsFailed?: () => void }) {
   return (
     <EffectsBoundary {...(p.onEffectsFailed ? { onFailed: p.onEffectsFailed } : {})}>
@@ -39,6 +43,7 @@ export function TableEffects(p: { onEffectsFailed?: () => void }) {
         <Bloom luminanceThreshold={0.85} luminanceSmoothing={0.2} intensity={0.6} mipmapBlur />
         <FocusedDepthOfField />
         <Vignette offset={0.3} darkness={0.55} />
+        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       </EffectComposer>
     </EffectsBoundary>
   );

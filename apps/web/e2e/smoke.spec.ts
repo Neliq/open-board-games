@@ -37,6 +37,8 @@ test('home shows the Lily Leap card with Play, Learn and How to play', async ({ 
 });
 
 test('a hot-seat turn: take a die, hop to a glowing pad, pass to the next player', async ({ page }) => {
+  // CI runners detect as lite; force high so the post-processing composer runs too.
+  await page.addInitScript(() => localStorage.setItem('obg:quality', 'high'));
   await page.goto(`/play/local/lily-leap?seed=${SEED}`);
   await page.getByRole('button', { name: 'Start' }).click();
   await page.getByRole('button', { name: 'Continue' }).click();

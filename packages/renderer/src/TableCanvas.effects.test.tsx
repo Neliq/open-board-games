@@ -22,6 +22,7 @@ vi.mock('@react-three/postprocessing', () => ({
   Bloom: () => null,
   Vignette: () => null,
   DepthOfField: () => null,
+  ToneMapping: () => null,
 }));
 
 import { TableCanvas } from './TableCanvas';
