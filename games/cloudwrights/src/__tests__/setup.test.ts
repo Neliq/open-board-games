@@ -4,9 +4,10 @@ import { createMatch, createScenarioMatch, type GameState } from '@obg/engine';
 import { CARDS, hasCharter } from '../cards';
 import { BASE, TILE_COUNTS, TILE_KINDS, YIELD, ids } from '../constants';
 import { cloudwrights } from '../definition';
-import { ARCHIPELAGO } from '../map';
+import { ARCHIPELAGO, BOARD } from '../map';
 import { isFaceUp, piecesLeft, pointsOf, tileAt } from '../queries';
-import { arrange } from '../scenarios';
+import { snakeOrder } from '../moves/setup';
+import { arrange, type Arrangement } from '../scenarios';
 import type { CloudwrightsG, TileProps } from '../state';
 
 type S = GameState<CloudwrightsG>;
@@ -107,6 +108,11 @@ describe('cloudwrights setup', () => {
   });
 });
 
+const C = Object.keys(BOARD.corners);
+const E = Object.keys(BOARD.edges);
+const arranged = (a: Arrangement, players = ['p0', 'p1']) =>
+  createScenarioMatch<CloudwrightsG>(cloudwrights, { id: 'arranged', players, seed: 4, setup: (d) => arrange(d, a) });
+
 describe('queries and arrange', () => {
   const s = createScenarioMatch<CloudwrightsG>(cloudwrights, {
     id: 'queries',
@@ -114,8 +120,8 @@ describe('queries and arrange', () => {
     seed: 4,
     setup: (d) => {
       arrange(d, {
-        buildings: { 'c:a': { owner: 'p0', kind: 'camp' }, 'c:b': { owner: 'p0', kind: 'village' }, 'c:c': { owner: 'p1', kind: 'camp' } },
-        bridges: { 'e:a': 'p0', 'e:b': 'p0' },
+        buildings: { [C[0]!]: { owner: 'p0', kind: 'camp' }, [C[1]!]: { owner: 'p0', kind: 'village' }, [C[2]!]: { owner: 'p1', kind: 'camp' } },
+        bridges: { [E[0]!]: 'p0', [E[1]!]: 'p0' },
         flipped: ['3,-1'],
         cards: { p0: ['card:greatBeacon:0', 'card:skyShrine:2', 'card:granary:0', 'card:gale:0'] },
         current: 'p1',
@@ -161,5 +167,41 @@ describe('queries and arrange', () => {
   it('sets turn and phase', () => {
     expect(s.ctx.currentPlayer).toBe('p1');
     expect(s.ctx.phase).toBe('act');
+  });
+
+  it('a phase past setup turns clockwise, not along the opening snake', () => {
+    const t = arranged({ phase: 'act', current: 'p1' }, ['p0', 'p1', 'p2']);
+    let ctx = { ...t.ctx };
+    const order = [ctx.currentPlayer];
+    for (let i = 0; i < 6; i++) {
+      ctx = { ...ctx, currentPlayer: snakeOrder.next(ctx), turn: ctx.turn + 1 };
+      order.push(ctx.currentPlayer);
+    }
+    expect(order).toEqual(['p1', 'p2', 'p0', 'p1', 'p2', 'p0', 'p1']);
+    expect(arranged({ phase: 'setup' }).ctx.turn).toBe(1);
+  });
+
+  it('pins tiles, flips and the banner', () => {
+    const t = arranged({
+      tiles: { '0,0': { kind: 'gold', face: 6 }, '2,0': { kind: 'crystal', face: 1 }, '1,1': 'faceUp' },
+      flips: { p1: 2 },
+      banner: 'p1',
+    });
+    expect(tileAt(t, '0,0')).toEqual({ kind: 'gold', face: 6 });
+    expect(tileAt(t, '2,0')).toBeNull();
+    expect(t.table.entities[zone(t, ids.frontier('2,0'))[0]!]!.props).toEqual({ kind: 'crystal', face: 1 });
+    expect(isFaceUp(t, '1,1')).toBe(true);
+    expect(t.g.flips).toEqual({ p0: 0, p1: 2 });
+    expect(t.g.banner).toBe('p1');
+    expect(pointsOf(t, 'p1')).toBe(2);
+  });
+
+  it('rejects unknown corners, edges, phases, players and tiles', () => {
+    expect(() => arranged({ buildings: { 'c:a': { owner: 'p0', kind: 'camp' } } })).toThrow(/Unknown corner/);
+    expect(() => arranged({ bridges: { 'e:a': 'p0' } })).toThrow(/Unknown edge/);
+    expect(() => arranged({ phase: 'main' })).toThrow(/Unknown phase/);
+    expect(() => arranged({ bridges: { [E[0]!]: 'p9' } })).toThrow(/Unknown player/);
+    expect(() => arranged({ tiles: { '9,9': 'faceUp' } })).toThrow(/No face-down tile/);
+    expect(() => arranged({ tiles: { '9,9': { kind: 'forest', face: 1 } } })).toThrow(/No tile/);
   });
 });

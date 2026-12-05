@@ -1,5 +1,5 @@
 import { hexKey, neighbors } from '@obg/components/boards/hex';
-import { addEntity, addZone, createTable, moveEntities } from '@obg/engine';
+import { EngineError, addEntity, addZone, createTable, moveEntities } from '@obg/engine';
 import type { PlayerId, Rng, Table } from '@obg/engine';
 import { CARD_IDS, type CardKey, type CardProps } from './cards';
 import { BASE, MARKET_SIZE, TILE_COUNTS, TILE_KINDS, YIELD, ids, type TileKind } from './constants';
@@ -17,12 +17,15 @@ const CORE_PAIRS: [number, number][] = CORE.flatMap((h, i) =>
     .map((j): [number, number] => [i, j]),
 );
 
-/** Shuffles `items` until `ok` holds. */
+const MAX_SHUFFLES = 10_000;
+
+/** Shuffles `items` until `ok` holds (gives up after MAX_SHUFFLES tries). */
 function shuffleUntil<T>(rng: Rng, items: readonly T[], ok: (xs: T[]) => boolean): T[] {
-  for (;;) {
+  for (let i = 0; i < MAX_SHUFFLES; i++) {
     const xs = rng.shuffle(items);
     if (ok(xs)) return xs;
   }
+  throw new EngineError(`No valid deal after ${MAX_SHUFFLES} shuffles`);
 }
 
 /** Kinds for the core (first 7: no gold, every base kind) followed by the frontier. */
