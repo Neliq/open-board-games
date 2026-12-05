@@ -1,6 +1,6 @@
 import type { GameState } from '@obg/engine';
 import type { NodeId } from '@obg/components/boards/graph';
-import { dieAvailable, legalPaths, type FrogColor, type LilyLeapG, type TakeDiePayload } from '../src';
+import { dieAvailable, FROG_COLORS, legalPaths, type FrogColor, type LilyLeapG, type TakeDiePayload } from '../src';
 
 export type Selection =
   | { kind: 'idle' }
@@ -69,6 +69,28 @@ export function clickPad(sel: Selection, n: NodeId): { sel: Selection; submit?: 
 export function confirmEmpty(sel: Selection): TakeDiePayload | undefined {
   if (sel.kind !== 'die' || !sel.paths.some((p) => p.length === 0)) return undefined;
   return { color: sel.color, path: [] };
+}
+
+export interface SceneHighlights {
+  frogs: Set<FrogColor>;
+  dice: Set<FrogColor>;
+  pads: Map<NodeId, HighlightKind>;
+}
+
+const isFrogColor = (s: string): s is FrogColor => (FROG_COLORS as readonly string[]).includes(s);
+
+/** Splits entity ids (`frog:<c>`, `die:<c>`, `pad:<n>`) into what the scene should glow; unknown ids are ignored. */
+export function sceneHighlights(entityIds: readonly string[] | undefined): SceneHighlights {
+  const out: SceneHighlights = { frogs: new Set(), dice: new Set(), pads: new Map() };
+  for (const id of entityIds ?? []) {
+    const i = id.indexOf(':');
+    const kind = id.slice(0, i);
+    const rest = id.slice(i + 1);
+    if (kind === 'frog' && isFrogColor(rest)) out.frogs.add(rest);
+    else if (kind === 'die' && isFrogColor(rest)) out.dice.add(rest);
+    else if (kind === 'pad' && rest !== '') out.pads.set(rest, 'destination');
+  }
+  return out;
 }
 
 export function highlights(sel: Selection): Map<NodeId, HighlightKind> {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { legalPaths } from '../../src';
-import { clickPad, confirmEmpty, destinations, highlights, selectDie, type Selection } from '../selection';
+import { clickPad, confirmEmpty, destinations, highlights, sceneHighlights, selectDie, type Selection } from '../selection';
 import { scenario } from './fixtures';
 
 const keys = (m: Map<string, unknown>) => [...m.keys()].sort();
@@ -109,5 +109,18 @@ describe('path selection', () => {
   it('clicking a pad that is not a destination keeps the selection', () => {
     const sel = selectDie(scenario({ pads: { a3: ['green'] }, dice: { green: 2 } }), 'green');
     expect(clickPad(sel, 'c1')).toEqual({ sel });
+  });
+});
+
+describe('sceneHighlights', () => {
+  it('maps frog:, die: and pad: ids and ignores unknown ids', () => {
+    const r = sceneHighlights(['frog:red', 'die:blue', 'pad:a2', 'nope', 'pad:']);
+    expect([...r.frogs]).toEqual(['red']);
+    expect([...r.dice]).toEqual(['blue']);
+    expect([...r.pads]).toEqual([['a2', 'destination']]);
+  });
+  it('is empty for undefined', () => {
+    const r = sceneHighlights(undefined);
+    expect(r.frogs.size + r.dice.size + r.pads.size).toBe(0);
   });
 });
