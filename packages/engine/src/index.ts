@@ -38,3 +38,5 @@ export { redactForViewer } from './views';
 export type { Scenario } from './scenario';
 export { createScenarioMatch, runScript } from './scenario';
 export type { BotFn, Seat, SeatKind } from './seats';
+export type { DiagramRef, RuleBook, RuleSection, SectionId, Vec3 } from './rulebook';
+export { SECTION_ORDER, validateRuleBook } from './rulebook';

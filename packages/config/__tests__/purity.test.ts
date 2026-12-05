@@ -13,6 +13,8 @@ const PURE_FILES = [
   'packages/components/src/x.ts',
   'games/lily-leap/src/x.ts',
   'packages/client/src/x.ts',
+  'packages/rules/src/schema.ts',
+  'packages/tutorial/src/runner.ts',
 ];
 
 const FORBIDDEN = [
@@ -57,6 +59,9 @@ describe('purity lint', () => {
       'packages/components/src/dice/view.tsx',
       'games/lily-leap/view/x.tsx',
       'packages/renderer/src/x.tsx',
+      'packages/rules/src/view/RuleBookView.tsx',
+      'packages/rules/src/diagram/x.tsx',
+      'packages/tutorial/src/view/x.tsx',
     ])('allows react and three in %s', async (file) => {
       expect(await lint('react', file)).toHaveLength(0);
       expect(await lint('three', file)).toHaveLength(0);
