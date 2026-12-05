@@ -233,6 +233,9 @@ importers:
       '@obg/rules':
         specifier: workspace:*
         version: link:../../packages/rules
+      '@obg/tessera':
+        specifier: workspace:*
+        version: link:../../games/tessera
       '@obg/tutorial':
         specifier: workspace:*
         version: link:../../packages/tutorial

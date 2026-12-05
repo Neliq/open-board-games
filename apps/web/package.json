@@ -18,6 +18,7 @@
     "@obg/lily-leap": "workspace:*",
     "@obg/renderer": "workspace:*",
     "@obg/rules": "workspace:*",
+    "@obg/tessera": "workspace:*",
     "@obg/tutorial": "workspace:*",
     "@obg/ui": "workspace:*",
     "@react-three/drei": "^10.7.0",

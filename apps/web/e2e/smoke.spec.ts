@@ -102,3 +102,37 @@ test('the Gem Guild rulebook draws its diagrams', async ({ page }) => {
   await diagram.scrollIntoViewIfNeeded();
   await expect.poll(() => distinctColours(page, diagram), { timeout: 20_000 }).toBeGreaterThan(50);
 });
+
+test('Tessera: two bots lay tiles on a drawn courtyard; the rulebook has no Learn link', async ({ page }) => {
+  await page.goto('/');
+  const card = page.locator('[data-slot="card"]').filter({ hasText: 'Tessera' });
+  await expect(card.getByRole('link', { name: 'Play', exact: true })).toBeVisible();
+  await expect(card.getByRole('link', { name: 'Learn', exact: true })).toHaveCount(0);
+
+  await page.goto('/play/local/tessera?seed=3');
+  await page.getByLabel('Player 1 type').selectOption('bot');
+  await page.getByLabel('Player 2 type').selectOption('bot');
+  await page.getByRole('button', { name: 'Start' }).click();
+  const canvas = page.locator('canvas');
+  await expect(canvas).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: "Player 2's turn" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/^[1-9]\d* points?$/).first()).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => distinctColours(page, canvas), { timeout: 20_000 }).toBeGreaterThan(50);
+
+  await page.goto('/games/tessera/rules');
+  await expect(page.getByRole('link', { name: 'Learn', exact: true })).toHaveCount(0);
+  const diagram = page.getByRole('img').first();
+  await diagram.scrollIntoViewIfNeeded();
+  await expect.poll(() => distinctColours(page, diagram), { timeout: 20_000 }).toBeGreaterThan(50);
+});
+
+test('Tessera: picking a tile shows the aim hint and holds Lay until it is aimed', async ({ page }) => {
+  await page.goto('/play/local/tessera?seed=3');
+  await page.getByLabel('Player 2 type').selectOption('bot');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.locator('canvas')).toBeVisible();
+  await page.getByRole('button', { name: 'Square of four' }).click();
+  const lay = page.getByRole('button', { name: 'Lay the tile here' });
+  await expect(lay).toBeDisabled();
+  await expect(page.getByRole('status').filter({ hasText: 'Move over the floor' })).toBeVisible();
+});
