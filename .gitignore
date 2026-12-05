@@ -40,3 +40,7 @@ pnpm-debug.log*
 
 # claude
 .claude/settings.local.json
+
+# local worktrees & agent scratch
+.claude/worktrees/
+.superpowers/

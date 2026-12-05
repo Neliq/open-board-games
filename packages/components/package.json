@@ -1,0 +1,19 @@
+{
+  "name": "@obg/components",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./stack": "./src/stack/logic.ts",
+    "./dice": "./src/dice/logic.ts",
+    "./boards/graph": "./src/boards/graph/logic.ts",
+    "./hidden-role": "./src/hidden-role/logic.ts",
+    "./win": "./src/win/logic.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@obg/engine": "workspace:*"
+  }
+}
