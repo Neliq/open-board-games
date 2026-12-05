@@ -4,6 +4,8 @@
 @source "../../../../packages/ui/src";
 @source "../../../../packages/renderer/src";
 @source "../../../../packages/components/src";
+@source "../../../../packages/rules/src";
+@source "../../../../packages/tutorial/src";
 @source "../../../../games";
 @source "../../../../apps/web";
 
@@ -65,5 +67,23 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+  }
+}
+
+/* Tutorial coaching: interface elements the coach points at (`ui:<id>` highlights). */
+[data-tutorial-highlight] {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+  animation: tutorial-pulse 1.4s ease-in-out infinite;
+}
+@keyframes tutorial-pulse {
+  50% {
+    outline-offset: 6px;
+    outline-color: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-tutorial-highlight] {
+    animation: none;
   }
 }

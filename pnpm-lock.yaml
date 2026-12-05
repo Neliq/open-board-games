@@ -230,6 +230,9 @@ importers:
       '@obg/rules':
         specifier: workspace:*
         version: link:../../packages/rules
+      '@obg/tutorial':
+        specifier: workspace:*
+        version: link:../../packages/tutorial
       '@obg/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -496,6 +499,12 @@ importers:
       '@obg/engine':
         specifier: workspace:*
         version: link:../engine
+      '@obg/ui':
+        specifier: workspace:*
+        version: link:../ui
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
       zustand:
         specifier: ^5.1.0
         version: 5.1.0(@types/react@19.3.3)(immer@11.2.14)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
@@ -503,6 +512,24 @@ importers:
       '@obg/lily-leap':
         specifier: workspace:*
         version: link:../../games/lily-leap
+      '@testing-library/dom':
+        specifier: ^10.4.2
+        version: 10.4.2
+      '@testing-library/react':
+        specifier: ^16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@types/react':
+        specifier: ^19.3.3
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.3)
+      jsdom:
+        specifier: ^31.0.1
+        version: 31.0.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
       typescript:
         specifier: ^6.0.3
         version: 6.0.3

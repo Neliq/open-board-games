@@ -37,4 +37,14 @@ export const strings = {
     retry: 'Try again',
     dismiss: 'Dismiss',
   },
+  learnPage: {
+    title: (game: string) => `Learn ${game}`,
+  },
+  tutorial: {
+    loading: 'Setting up the tutorial table…',
+    you: 'Learner',
+    opponent: (i: number) => (i === 1 ? 'Opponent' : `Opponent ${i}`),
+    playRealGame: 'Play a real game',
+    home: 'Home',
+  },
 } as const;

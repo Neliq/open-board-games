@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./view": "./src/view/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
@@ -12,10 +13,18 @@
   "dependencies": {
     "@obg/client": "workspace:*",
     "@obg/engine": "workspace:*",
+    "@obg/ui": "workspace:*",
+    "react": "^19.3.1",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@obg/lily-leap": "workspace:*",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "jsdom": "^31.0.1",
+    "react-dom": "^19.3.1",
     "typescript": "^6.0.3",
     "zod": "^4.6.7"
   }

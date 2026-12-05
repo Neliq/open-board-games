@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
-import type { BotFn, GameDefinition, GameManifest, GameState, PlayerId, Scenario, Seat } from '@obg/engine';
+import type { BotFn, GameDefinition, GameManifest, GameState, PlayerId, Scenario, Seat, Tutorial } from '@obg/engine';
 import type { CameraPreset, GameViewProps } from '@obg/renderer';
-import { chooseBotMove, lilyLeap, lilyLeapManifest, lilyLeapScenarios } from '@obg/lily-leap';
+import { chooseBotMove, lilyLeap, lilyLeapManifest, lilyLeapScenarios, lilyLeapTutorial } from '@obg/lily-leap';
 import { LILY_LEAP_STAGE, LilyLeapOverlay, LilyLeapReveal, LilyLeapScene, LilyLeapTable, SecretCard } from '@obg/lily-leap/view';
 
 /** What the web app needs from a game to host it: engine definition, bot and 3D views. */
@@ -17,6 +17,8 @@ export interface GameClientModule<G> {
   stage: { camera: CameraPreset; fitWidth?: number };
   /** Teaching scenarios by id (the rulebook's diagrams and the tutorial replay them). */
   scenarios: Record<string, Scenario<G>>;
+  /** The guided tutorial, if the game has one (`/learn/<id>`). */
+  tutorial?: Tutorial<G>;
   Overlay?: ComponentType<{ view: GameState<G>; seats: Seat[]; peekFor?(p: PlayerId): GameState<G> }>;
 }
 
@@ -42,6 +44,7 @@ export const GAMES: Record<string, WebGameModule<any>> = {
     Scene: LilyLeapScene,
     stage: LILY_LEAP_STAGE,
     scenarios: lilyLeapScenarios,
+    tutorial: lilyLeapTutorial,
     Overlay: LilyLeapOverlay,
     Secret: SecretCard,
     Reveal: LilyLeapReveal,

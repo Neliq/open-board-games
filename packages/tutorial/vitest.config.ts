@@ -2,8 +2,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    environment: 'node',
+    // The coach bubble tests render DOM; the runner tests work in jsdom too.
+    environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
-    execArgv: ['--disable-warning=THREE_CJS_DEPRECATED'],
   },
 });
