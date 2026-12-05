@@ -269,14 +269,17 @@ Also, `arrange` places a stack bottom-to-top: `stacks: { a1: ['red','blue'] }` g
 ### Task 4: `@obg/rules` core + view, Markdown, Lily Leap rulebook
 
 **Files:**
-- Create: `packages/rules/{package.json,tsconfig.json,vitest.config.ts}`, `packages/rules/src/{index.ts,schema.ts,validate.ts}`, `packages/rules/src/__tests__/validate.test.ts`
+- Create: `packages/engine/src/rulebook.ts` (schema + `validateRuleBook`, exported from `@obg/engine`), `packages/engine/src/__tests__/rulebook.test.ts`
+- Create: `packages/rules/{package.json,tsconfig.json,vitest.config.ts}`, `packages/rules/src/index.ts` (re-exports the rulebook types from `@obg/engine`)
 - Create: `packages/rules/src/view/{index.ts,RuleBookView.tsx,strings.en.ts}`, `packages/rules/src/view/__tests__/RuleBookView.test.tsx`
 - Create: `packages/ui/src/markdown/Markdown.tsx` (+ `"./markdown"` export), with a test
 - Create: `games/lily-leap/src/rules.en.ts`, `games/lily-leap/src/__tests__/rules.test.ts`
-- Modify: `packages/config/purity.js`, `packages/config/__tests__/purity.test.ts`, `games/lily-leap/package.json` (dependency `@obg/rules`), `apps/web/next.config.ts` (`transpilePackages`)
+- Modify: `packages/config/purity.js`, `packages/config/__tests__/purity.test.ts`, `packages/rules/package.json` (devDependency `@obg/lily-leap` for the view test), `apps/web/next.config.ts` (`transpilePackages`)
+
+**Dependency direction (pre-flight ruling):** `@obg/lily-leap` depends only on `@obg/engine` and `@obg/components` for its pure data. It never depends on `@obg/rules` or `@obg/tutorial`, which would close a workspace cycle through their tests and `@obg/client`'s Lily Leap devDependency. That's why the rulebook schema lives in the engine.
 
 **Interfaces:**
-- Produces (`@obg/rules`, pure):
+- Produces (`@obg/engine`, `src/rulebook.ts`, pure; `@obg/rules` re-exports it):
   ```ts
   export const SECTION_ORDER = ['overview', 'components', 'setup', 'turn', 'special', 'winning'] as const;
   export type SectionId = (typeof SECTION_ORDER)[number];
@@ -307,7 +310,7 @@ Also, `arrange` places a stack bottom-to-top: `stacks: { a1: ['red','blue'] }` g
   - `winning` → `reach-lotus`.
 
 - [ ] **Step 1: Write failing tests**
-  - `validate.test.ts`:
+  - `packages/engine/src/__tests__/rulebook.test.ts`:
     - a valid 6-section book gives `[]`;
     - swapping `setup` and `turn` gives `section 2: expected setup, got turn`;
     - dropping `winning` gives `missing section winning`;
@@ -318,7 +321,7 @@ Also, `arrange` places a stack bottom-to-top: `stacks: { a1: ['red','blue'] }` g
   - `RuleBookView.test.tsx`: `renderToString(<RuleBookView book={lilyLeapRules} />)` contains six `<h2`, `id="special"`, and no `<script`. Markdown `**bold**` renders `<strong>`.
   - `purity.test.ts`: `packages/rules/src/schema.ts` is pure; `packages/rules/src/view/RuleBookView.tsx` and `packages/rules/src/diagram/x.tsx` are not; `packages/tutorial/src/runner.ts` is pure.
 
-- [ ] **Step 2: Run** `npx -y pnpm@latest vitest run packages/rules packages/ui packages/config games/lily-leap`. Expected: FAIL.
+- [ ] **Step 2: Run** `npx -y pnpm@latest vitest run packages/engine packages/rules packages/ui packages/config games/lily-leap`. Expected: FAIL.
 - [ ] **Step 3: Implement.** Scaffold the package like `@obg/renderer` (exports `"."`, `"./view"`, `"./diagram"`). Add `react-markdown` to `@obg/ui`. Write the rulebook copy in plain, friendly English for players at a friends' table.
 - [ ] **Step 4: Run** the tests, `typecheck`, `lint` and `build`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(rules): rulebook schema, view and the Lily Leap rulebook`
@@ -422,15 +425,16 @@ expect(r.current.pending).toBeNull();                          // committed
 ### Task 7: `@obg/tutorial` core + Lily Leap tutorial
 
 **Files:**
-- Create: `packages/tutorial/{package.json,tsconfig.json,vitest.config.ts}`, `packages/tutorial/src/{index.ts,schema.ts,validate.ts,runner.ts}`, `packages/tutorial/src/__tests__/{validate,runner}.test.ts`
+- Create: `packages/engine/src/tutorial.ts` (schema, `movesMatch`, `validateTutorial`; exported from `@obg/engine`), `packages/engine/src/__tests__/tutorial.test.ts`
+- Create: `packages/tutorial/{package.json,tsconfig.json,vitest.config.ts}`, `packages/tutorial/src/{index.ts,runner.ts,strings.en.ts}`, `packages/tutorial/src/__tests__/runner.test.ts`, `packages/tutorial/src/__tests__/lily-leap.test.ts` (devDependency `@obg/lily-leap`)
 - Create: `games/lily-leap/src/tutorial.en.ts`, `games/lily-leap/src/__tests__/tutorial.test.ts`
-- Modify: `games/lily-leap/package.json` (dependency `@obg/tutorial`), `apps/web/next.config.ts` (`transpilePackages`)
+- Modify: `apps/web/next.config.ts` (`transpilePackages`). Same dependency direction as Task 4: Lily Leap never depends on `@obg/tutorial`.
 
 **Interfaces:**
 - Consumes: `createLocalMatch({ initial })` and `reset()` (Task 2); `createScenarioMatch`, `applyMove` and `MoveRequest` / `MoveResult` from `@obg/engine`.
-- Produces (`@obg/tutorial`, pure):
+- Produces (`@obg/engine` `src/tutorial.ts`: the types, `movesMatch` and `validateTutorial`; `@obg/tutorial`, pure: the runner types and `createTutorialRunner`, and it re-exports the engine's tutorial types):
   ```ts
-  export type Vec3 = [number, number, number];        // own copy; the tutorial core does not depend on @obg/rules
+  // Vec3 comes from the engine's rulebook.ts (Task 4)
   export interface ScriptedMove { player: PlayerId; move: string; payload: unknown }
   export interface TutorialStep {
     id: string;
@@ -486,24 +490,25 @@ expect(r.current.pending).toBeNull();                          // committed
   - `lotus` ends the game with the learner's frog winning.
 
 - [ ] **Step 1: Write failing tests**
-  - `validate.test.ts`, on the engine's tic-tac-toe fixture:
+  - `packages/engine/src/__tests__/tutorial.test.ts`, on the engine's tic-tac-toe fixture:
     - a 2-step tutorial with a legal `expect` and one opponent move gives `[]`;
     - an illegal `expect` gives `step s1: expected move rejected: …`;
     - a step with both `expect` and `continue` gives the "exactly one" error.
-  - `runner.test.ts`, on the tic-tac-toe fixture:
+  - `runner.test.ts`, on the tic-tac-toe fixture (copy the small fixture into the test folder if it isn't exported):
     - `[RF1] off-script move`: `submit(wrong)` → `error: 'off-script'`, `store.hint` set, match state unchanged, `stepIndex` unchanged.
     - `[RF1] busy`: after a correct submit, a second `submit(sameMove)` → `error: 'busy'`. `canAct()` is false until animations are done.
     - `[RF1] opponents only after the animation`: `runOpponentTurn()` returns `null` while the phase is `'animating'`. After `onAnimationsDone()` it plays the scripted move.
     - `[RF1] no double advance`: two `onAnimationsDone()` calls in a row advance `stepIndex` by exactly 1.
     - `[RF2] restart mid-animation`: after `restart()`, the match equals the scenario start, `stepIndex` is 0, `run` went up by 1, and a stale `onAnimationsDone()` leaves `stepIndex` 0.
     - `[RF5] learner view`: `match.view()` never exposes the opponent's role before game over.
-  - `tutorial.test.ts`:
+  - `games/lily-leap/src/__tests__/tutorial.test.ts`:
     - `validateTutorial(lilyLeap, lilyLeapTutorial)` gives `[]`;
-    - the step ids equal the 8 listed;
+    - the step ids equal the 8 listed.
+  - `packages/tutorial/src/__tests__/lily-leap.test.ts`:
     - driving the runner through every step (submit `expect` → `onAnimationsDone` → `runOpponentTurn` / `onAnimationsDone` until the next step) reaches `'done'` with `GameWon` winners `['p0']`;
     - per-step events: `carry` moves a group of 2 or more; `fork`'s path takes a branch node right after a fork; `sink` emits `PadSank`; `back` takes a die with value −1.
 
-- [ ] **Step 2: Run** `npx -y pnpm@latest vitest run packages/tutorial games/lily-leap`. Expected: FAIL.
+- [ ] **Step 2: Run** `npx -y pnpm@latest vitest run packages/engine packages/tutorial games/lily-leap`. Expected: FAIL.
 - [ ] **Step 3: Implement** the runner, then design the Lily Leap tutorial scenario and steps. Use `arrange` and, for rerolls, `forcedRolls`, so that every step teaches one idea with no surprises in between.
 - [ ] **Step 4: Run** the tests. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(tutorial): tutorial schema, validator, runner and the Lily Leap tutorial`
