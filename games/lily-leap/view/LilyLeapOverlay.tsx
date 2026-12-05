@@ -30,6 +30,10 @@ export function LilyLeapOverlay(p: {
   const over = view.ctx.gameover;
   const currentId = view.ctx.currentPlayer;
   const current = seats.find((s) => s.id === currentId);
+  // Whose secret Peek shows: the current human, or (during a bot's turn) the sole human at the
+  // table. The host decides whether Peek is offered at all by passing `peekFor`.
+  const humans = seats.filter((s) => s.kind === 'human');
+  const peeker = current?.kind === 'human' ? current : humans.length === 1 ? humans[0] : undefined;
 
   return (
     <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
@@ -62,9 +66,9 @@ export function LilyLeapOverlay(p: {
           </div>
         ) : (
           peekFor &&
-          current?.kind === 'human' && (
+          peeker && (
             <div className="pointer-events-auto">
-              <PeekButton renderSecret={() => <SecretCard view={peekFor(current.id)} player={current.id} />} />
+              <PeekButton renderSecret={() => <SecretCard view={peekFor(peeker.id)} player={peeker.id} />} />
             </div>
           )
         )}

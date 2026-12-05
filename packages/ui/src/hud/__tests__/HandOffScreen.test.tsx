@@ -14,6 +14,11 @@ describe('HandOffScreen', () => {
     expect(onContinue).toHaveBeenCalledTimes(1);
   });
 
+  it('moves focus to Continue so the keyboard lands on the cover, not behind it', () => {
+    render(<HandOffScreen name="Ana" onContinue={() => {}} />);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Continue' }));
+  });
+
   it('shows the peek node only when provided', () => {
     const { rerender } = render(<HandOffScreen name="Ana" onContinue={() => {}} />);
     expect(screen.queryByRole('button', { name: 'Hold to peek' })).toBeNull();

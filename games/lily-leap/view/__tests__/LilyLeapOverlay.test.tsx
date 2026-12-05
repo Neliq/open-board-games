@@ -123,6 +123,20 @@ describe('LilyLeapOverlay', () => {
     expect(screen.queryByRole('button', { name: 'Hold to peek' })).toBeNull();
   });
 
+  it("offers the sole human Peek during a bot's turn, for the human's own seat", () => {
+    const s = state();
+    const cur = s.ctx.currentPlayer;
+    const human = seats.find((x) => x.id !== cur)!;
+    const solo = seats.map((x) => ({ ...x, kind: x.id === human.id ? ('human' as const) : ('bot' as const) }));
+    const peekFor = vi.fn((p: string) => view(s, p));
+    render(<LilyLeapOverlay view={view(s, 'spectator')} seats={solo} peekFor={peekFor} />);
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Hold to peek' }));
+    expect(peekFor).toHaveBeenCalledWith(human.id);
+    expect(screen.getByRole('status', { name: strings.secretLabel }).textContent).toContain(
+      strings.colors[colorOf(s, human.id)],
+    );
+  });
+
   it('reveals every seat color after game over, from the game-over view', () => {
     const s = state();
     const over: GameState<LilyLeapG> = { ...s, ctx: { ...s.ctx, gameover: { winners: ['p2'], reason: 'closest' } } };

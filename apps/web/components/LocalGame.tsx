@@ -5,17 +5,9 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import type { Seat } from '@obg/client';
 import type { GameManifest } from '@obg/engine';
-import { Button } from '@obg/ui/components/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@obg/ui/components/card';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@obg/ui/components/dialog';
 import { strings } from '../lib/strings.en';
+import { RulesButton } from './RulesButton';
 import { SeatSetup } from './SeatSetup';
 
 // The table (three.js / R3F) only ever runs in the browser.
@@ -28,25 +20,6 @@ const Match = dynamic(() => import('./Match'), {
   ),
 });
 
-/** Placeholder until Plan 3 ships the rulebook. */
-function RulesButton() {
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          {strings.game.rules}
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{strings.game.rulesTitle}</DialogTitle>
-          <DialogDescription>{strings.game.rulesComingSoon}</DialogDescription>
-        </DialogHeader>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 type Phase = { kind: 'setup' } | { kind: 'playing'; seats: Seat[] };
 
 /** Hot-seat flow for one game: seat setup, then the match. */
@@ -56,12 +29,7 @@ export function LocalGame(p: { manifest: GameManifest; seed: number }) {
 
   if (phase.kind === 'playing') {
     return (
-      <div className="relative">
-        <Match gameId={manifest.id} seats={phase.seats} seed={p.seed} />
-        <div className="absolute bottom-3 right-3">
-          <RulesButton />
-        </div>
-      </div>
+      <Match gameId={manifest.id} seats={phase.seats} seed={p.seed} />
     );
   }
 

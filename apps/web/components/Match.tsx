@@ -8,9 +8,11 @@ import { redactForViewer, type GameState, type PlayerId } from '@obg/engine';
 import { Button } from '@obg/ui/components/button';
 import { HandOffScreen, PeekButton, PlayerPanel, TurnBanner, WinDialog } from '@obg/ui/hud';
 import { GAMES } from '../lib/game-modules';
+import { canPeek } from '../lib/peek';
 import { randomSeed } from '../lib/seats';
 import { strings } from '../lib/strings.en';
 import { useBotTurns } from '../lib/useBotTurns';
+import { RulesButton } from './RulesButton';
 
 /**
  * A running hot-seat match: 3D table, HUD, hand-off, bots and the win dialog. Browser-only
@@ -56,14 +58,21 @@ export default function Match(p: { gameId: string; seats: Seat[]; seed: number }
       </div>
       <div inert={handoff !== null}>
         {Overlay ? (
-          // Peek only once the current seat holds the device (the hand-off screen has its own).
-          <Overlay view={view} seats={st.seats} {...(viewer === view.ctx.currentPlayer ? { peekFor: match.viewFor } : {})} />
+          // Peek rules live in `canPeek` (the hand-off screen has its own Peek).
+          <Overlay
+            view={view}
+            seats={st.seats}
+            {...(canPeek(st.seats, viewer, view.ctx.currentPlayer) ? { peekFor: match.viewFor } : {})}
+          />
         ) : (
           <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-2">
             {!over && current && <TurnBanner name={current.name} isBot={current.kind === 'bot'} />}
             <PlayerPanel seats={st.seats} current={over ? '' : view.ctx.currentPlayer} winners={over?.winners} />
           </div>
         )}
+        <div className="absolute bottom-3 right-3">
+          <RulesButton />
+        </div>
       </div>
 
       {st.lastError !== null && (

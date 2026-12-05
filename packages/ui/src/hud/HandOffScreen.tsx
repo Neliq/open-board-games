@@ -21,7 +21,7 @@ export function HandOffScreen(p: { name: string; onContinue(): void; peek?: Reac
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-4">
           {p.peek}
-          <Button type="button" size="lg" onClick={p.onContinue}>
+          <Button type="button" size="lg" autoFocus onClick={p.onContinue}>
             {strings.continue}
           </Button>
         </CardContent>
