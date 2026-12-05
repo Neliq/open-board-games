@@ -1,28 +1,35 @@
 'use client';
 
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { CameraPreset } from './camera';
 
-interface Ctx {
-  override: CameraPreset | null;
-  api: { set(p: CameraPreset | null): void };
+interface Api {
+  set(p: CameraPreset | null): void;
 }
 
-const NOOP: Ctx = { override: null, api: { set: () => undefined } };
-const CameraOverrideContext = createContext<Ctx>(NOOP);
+const NOOP_API: Api = { set: () => undefined };
+// Two contexts: the api is created once per provider (stable identity, safe in effect deps), while
+// the current override lives in its own context so only the camera rig re-renders when it changes.
+const ApiContext = createContext<Api>(NOOP_API);
+const ValueContext = createContext<CameraPreset | null>(null);
 
 /** Lets scene code temporarily take the camera (e.g. a celebrate glide); `null` returns it to the table preset. */
 export function CameraOverrideProvider(p: { children: ReactNode }) {
   const [override, set] = useState<CameraPreset | null>(null);
-  const value = useMemo<Ctx>(() => ({ override, api: { set } }), [override]);
-  return <CameraOverrideContext.Provider value={value}>{p.children}</CameraOverrideContext.Provider>;
+  const [api] = useState<Api>(() => ({ set: (v) => set(v) }));
+  return (
+    <ApiContext.Provider value={api}>
+      <ValueContext.Provider value={override}>{p.children}</ValueContext.Provider>
+    </ApiContext.Provider>
+  );
 }
 
-export function useCameraOverride(): { set(p: CameraPreset | null): void } {
-  return useContext(CameraOverrideContext).api;
+/** Stable for the provider's lifetime, so it is safe as an effect dependency. */
+export function useCameraOverride(): Api {
+  return useContext(ApiContext);
 }
 
 /** The active override, for the camera rig. */
 export function useActiveCameraOverride(): CameraPreset | null {
-  return useContext(CameraOverrideContext).override;
+  return useContext(ValueContext);
 }
