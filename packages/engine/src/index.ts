@@ -8,6 +8,8 @@ export type {
   Zone,
   ZoneId,
 } from './types.js';
+export type { Rng, RngState } from './rng.js';
+export { createRng } from './rng.js';
 export {
   EngineError,
   addEntity,
