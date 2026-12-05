@@ -19,7 +19,7 @@ export function RulesButton(p: { gameId: string }) {
           {strings.game.rules}
         </Button>
       </SheetTrigger>
-      <SheetContent aria-describedby={undefined} className="overflow-y-auto sm:max-w-xl">
+      <SheetContent aria-describedby={undefined} className="gap-0 sm:max-w-xl">
         <SheetHeader>
           <SheetTitle>{strings.game.rulesTitle}</SheetTitle>
           <Link href={`/games/${p.gameId}/rules`} className="text-sm underline underline-offset-4">
@@ -27,9 +27,13 @@ export function RulesButton(p: { gameId: string }) {
           </Link>
         </SheetHeader>
         {book ? (
-          // `absolute`: the sheet slides in with a CSS transform, which would break `position: fixed`.
-          <ClientDiagramHost mode="absolute">
-            <RuleBookView book={book} renderDiagram={(d) => <ClientDiagram gameId={p.gameId} diagram={d} />} />
+          // `panel`: the sheet slides in with a CSS transform, which would break `position: fixed`.
+          // The host does not scroll; the scroller is its child, so the canvas covers only the
+          // visible area (not the whole scroll content).
+          <ClientDiagramHost mode="panel" className="min-h-0 flex-1">
+            <div className="h-full overflow-y-auto">
+              <RuleBookView book={book} renderDiagram={(d) => <ClientDiagram gameId={p.gameId} diagram={d} />} />
+            </div>
           </ClientDiagramHost>
         ) : null}
       </SheetContent>
