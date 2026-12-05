@@ -30,14 +30,13 @@ export function LilyLeapOverlay(p: {
   const over = view.ctx.gameover;
   const currentId = view.ctx.currentPlayer;
   const current = seats.find((s) => s.id === currentId);
-  const roles = over ? rolesOf(view.table) : {};
 
   return (
     <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
       <div className="flex items-start justify-between gap-3">
         <div className="pointer-events-auto flex flex-col gap-2">
           {!over && current && <TurnBanner name={current.name} isBot={current.kind === 'bot'} />}
-          <PlayerPanel seats={seats} current={currentId} winners={over?.winners} />
+          <PlayerPanel seats={seats} current={over ? '' : currentId} winners={over?.winners} />
         </div>
         <ul
           aria-label={strings.poolLabel}
@@ -58,23 +57,9 @@ export function LilyLeapOverlay(p: {
       </div>
       <div className="flex items-end justify-center">
         {over ? (
-          <section
-            role="region"
-            aria-label={strings.revealLabel}
-            className="pointer-events-auto rounded-lg border bg-card/95 p-3 text-card-foreground"
-          >
-            <dl className="grid grid-cols-[auto_auto] gap-x-4 gap-y-1">
-              {seats.map((seat) => {
-                const color = roles[seat.id];
-                return (
-                  <div key={seat.id} className="contents">
-                    <dt className="text-sm">{strings.revealPlayer(seat.name)}</dt>
-                    <dd className="text-sm font-semibold">{color ? strings.colors[color] : strings.secretHidden}</dd>
-                  </div>
-                );
-              })}
-            </dl>
-          </section>
+          <div className="pointer-events-auto rounded-lg border bg-card/95 p-3 text-card-foreground">
+            <LilyLeapReveal view={view} seats={seats} />
+          </div>
         ) : (
           peekFor &&
           current?.kind === 'human' && (
@@ -85,5 +70,25 @@ export function LilyLeapOverlay(p: {
         )}
       </div>
     </div>
+  );
+}
+
+/** Seat name → frog color grid, read from the given view (only complete in the game-over view). */
+export function LilyLeapReveal(p: { view: GameState<LilyLeapG>; seats: HudSeat[] }) {
+  const roles = rolesOf(p.view.table);
+  return (
+    <section aria-label={strings.revealLabel}>
+      <dl className="grid grid-cols-[auto_auto] gap-x-4 gap-y-1">
+        {p.seats.map((seat) => {
+          const color = roles[seat.id];
+          return (
+            <div key={seat.id} className="contents">
+              <dt className="text-sm">{strings.revealPlayer(seat.name)}</dt>
+              <dd className="text-sm font-semibold">{color ? strings.colors[color] : strings.secretHidden}</dd>
+            </div>
+          );
+        })}
+      </dl>
+    </section>
   );
 }

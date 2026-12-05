@@ -3,9 +3,33 @@ export const strings = {
   pitch: 'Free, open-source board games you can play together at one table, right in your browser.',
   catalogHeading: 'Games',
   play: 'Play',
+  backHome: '← Open Board Games',
   meta: {
     description: 'Open-source board games with a 3D hot-seat table.',
   },
   formatMeta: (min: number, max: number, minutes: number) =>
     `${min}–${max} players · ~${minutes} min`,
+  setup: {
+    title: (game: string) => `${game}: who is playing?`,
+    count: 'Players',
+    seatName: (i: number) => `Player ${i} name`,
+    seatKind: (i: number) => `Player ${i} type`,
+    human: 'Human',
+    bot: 'Bot',
+    start: 'Start',
+    defaultName: (i: number) => `Player ${i}`,
+    errorCount: (min: number, max: number) => `Choose between ${min} and ${max} players.`,
+    errorEmptyName: 'Every player needs a name.',
+    errorDuplicateName: 'Each player needs a different name.',
+  },
+  game: {
+    rules: 'Rules',
+    rulesTitle: 'Rules',
+    rulesComingSoon: 'Rulebook coming soon.',
+    loading: 'Setting up the table…',
+    botError: (name: string, message: string) => `${name} could not move: ${message}`,
+    moveError: (message: string) => `That move is not allowed: ${message}`,
+    retry: 'Try again',
+    dismiss: 'Dismiss',
+  },
 } as const;
