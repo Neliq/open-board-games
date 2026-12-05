@@ -5,8 +5,12 @@
   "type": "module",
   "exports": {
     "./stack": "./src/stack/logic.ts",
+    "./stack/layout": "./src/stack/layout.ts",
     "./dice": "./src/dice/logic.ts",
+    "./dice/faces": "./src/dice/faces.ts",
+    "./dice/view": "./src/dice/view.tsx",
     "./boards/graph": "./src/boards/graph/logic.ts",
+    "./boards/graph/view": "./src/boards/graph/view.tsx",
     "./hidden-role": "./src/hidden-role/logic.ts",
     "./win": "./src/win/logic.ts"
   },
@@ -14,6 +18,23 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@obg/engine": "workspace:*"
+    "@obg/engine": "workspace:*",
+    "@obg/renderer": "workspace:*"
+  },
+  "peerDependencies": {
+    "@react-three/drei": "^10.7.0",
+    "@react-three/fiber": "^9.8.0",
+    "react": "^19.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@react-three/drei": "^10.7.0",
+    "@react-three/fiber": "^9.8.0",
+    "@react-three/test-renderer": "^9.1.1",
+    "@types/react": "^19.3.3",
+    "@types/three": "^0.187.0",
+    "react": "^19.3.1",
+    "three": "^0.187.0",
+    "typescript": "^6.0.3"
   }
 }
