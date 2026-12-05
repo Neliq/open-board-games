@@ -1,9 +1,18 @@
 import type { ComponentType } from 'react';
-import type { Seat } from '@obg/client';
-import type { GameState, PlayerId } from '@obg/engine';
-import type { GameClientModule } from '@obg/renderer';
+import type { BotFn, GameDefinition, GameManifest, GameState, PlayerId, Seat } from '@obg/engine';
+import type { GameViewProps } from '@obg/renderer';
 import { chooseBotMove, lilyLeap, lilyLeapManifest } from '@obg/lily-leap';
 import { LilyLeapOverlay, LilyLeapReveal, LilyLeapTable, SecretCard } from '@obg/lily-leap/view';
+
+/** What the web app needs from a game to host it: engine definition, bot and 3D views. */
+export interface GameClientModule<G> {
+  manifest: GameManifest;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  def: GameDefinition<G, any>;
+  bot?: BotFn<G>;
+  Table: ComponentType<GameViewProps<G>>;
+  Overlay?: ComponentType<{ view: GameState<G>; seats: Seat[]; peekFor?(p: PlayerId): GameState<G> }>;
+}
 
 /**
  * Client-only game modules (they pull in three.js / React Three Fiber). Server code uses the

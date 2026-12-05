@@ -3,21 +3,18 @@ import {
   createMatch,
   createRng,
   redactForViewer,
+  type BotFn,
   type GameDefinition,
   type GameEvent,
   type GameState,
   type MoveRequest,
   type MoveResult,
   type PlayerId,
-  type Rng,
   type RngState,
+  type Seat,
 } from '@obg/engine';
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { needsHandoff, type Seat } from './handoff';
-
-export type { Seat, SeatKind } from './handoff';
-
-export type BotFn<G> = (s: GameState<G>, player: PlayerId, rng: Rng) => MoveRequest;
+import { needsHandoff } from './handoff';
 
 export interface LocalMatchState<G> {
   /** Full authoritative state (never render this directly). */

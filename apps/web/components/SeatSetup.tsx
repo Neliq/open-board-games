@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState, type FormEvent } from 'react';
-import type { Seat, SeatKind } from '@obg/client';
+import type { Seat, SeatKind } from '@obg/engine';
 import { Button } from '@obg/ui/components/button';
 import { Input } from '@obg/ui/components/input';
 import { Label } from '@obg/ui/components/label';

@@ -37,3 +37,4 @@ export { applyMove, createMatch, enumerateLegal } from './runtime';
 export { redactForViewer } from './views';
 export type { Scenario } from './scenario';
 export { createScenarioMatch, runScript } from './scenario';
+export type { BotFn, Seat, SeatKind } from './seats';

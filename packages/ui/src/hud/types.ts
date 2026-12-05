@@ -1,6 +1,6 @@
 /**
- * Minimal structural seat shape. Structurally identical to `Seat` from `@obg/client`, which is
- * assignable to it; defined here so `@obg/ui` stays free of a dependency on the client package.
+ * Minimal structural seat shape. Structurally identical to `Seat` from `@obg/engine`, which is
+ * assignable to it; defined here so `@obg/ui` need not depend on the engine package (HUD stays presentational).
  */
 export interface HudSeat {
   id: string;

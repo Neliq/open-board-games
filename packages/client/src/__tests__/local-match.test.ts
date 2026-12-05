@@ -1,7 +1,8 @@
 import { enumerateLegal, type GameState } from '@obg/engine';
 import { chooseBotMove, lilyLeap, type LilyLeapG } from '@obg/lily-leap';
 import { describe, expect, it } from 'vitest';
-import { createLocalMatch, type LocalMatch, type Seat } from '../local-match';
+import type { Seat } from '@obg/engine';
+import { createLocalMatch, type LocalMatch } from '../local-match';
 
 const human = (id: string): Seat => ({ id, name: id, kind: 'human' });
 const bot = (id: string): Seat => ({ id, name: id, kind: 'bot' });

@@ -1,4 +1,4 @@
-import type { Seat, SeatKind } from '@obg/client';
+import type { Seat, SeatKind } from '@obg/engine';
 import { strings } from './strings.en';
 
 export interface SeatConfig {

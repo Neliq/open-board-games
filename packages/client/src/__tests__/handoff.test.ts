@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { needsHandoff, type Seat } from '../handoff';
+import type { Seat } from '@obg/engine';
+import { needsHandoff } from '../handoff';
 
 const h = (id: string): Seat => ({ id, name: id, kind: 'human' });
 const b = (id: string): Seat => ({ id, name: id, kind: 'bot' });

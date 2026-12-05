@@ -21,8 +21,5 @@
     "@types/react": "^19.3.3",
     "@types/three": "^0.187.0",
     "typescript": "^6.0.3"
-  },
-  "peerDependencies": {
-    "@obg/client": "workspace:*"
   }
 }

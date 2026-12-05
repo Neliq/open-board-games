@@ -1,11 +1,4 @@
-import type { PlayerId } from '@obg/engine';
-
-export type SeatKind = 'human' | 'bot';
-export interface Seat {
-  id: PlayerId;
-  name: string;
-  kind: SeatKind;
-}
+import type { PlayerId, Seat } from '@obg/engine';
 
 /**
  * A hand-off screen is needed only when `next` is a human seat, at least two human
