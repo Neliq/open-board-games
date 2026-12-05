@@ -21,6 +21,10 @@
   <a href="#-contributing">Contributing</a>
 </p>
 
+<img src="docs/assets/lily-leap-turn.gif" alt="A Lily Leap turn: a die lifts out of the tray, a frog hops onto the first lily pad with a splash, and the bot replies" width="800" />
+
+<img src="docs/assets/screenshots/plan-4-island.png" alt="The Lily Leap table: a low-poly floating island with a river of lily pads, a plank dock, a dice tray and the Golden Lotus" width="800" />
+
 </div>
 
 ---

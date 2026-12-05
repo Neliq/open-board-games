@@ -1,0 +1,77 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+/**
+ * Screen spots on the default landscape camera at 1280×800 (see playwright.config.ts): the dice
+ * tray slots in frog-colour order and the first pad after the bank. They move if the camera,
+ * the island layout or the viewport change; re-measure from a screenshot then.
+ */
+const DIE_SPOTS = { Green: [560, 445], Blue: [605, 445], Yellow: [651, 445], Red: [697, 445], Purple: [742, 445] } as const;
+const PAD_A1 = [368, 368] as const;
+/** This seed's opening pool has a die showing 1. */
+const SEED = 7;
+
+/** Counts distinct colours in a screenshot of `target` (decoded in the page, no image deps). */
+async function distinctColours(page: Page, target: Locator): Promise<number> {
+  const png = (await target.screenshot()).toString('base64');
+  return page.evaluate(async (data) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${data}`;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.width;
+    c.height = img.height;
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(img, 0, 0);
+    const px = ctx.getImageData(0, 0, c.width, c.height).data;
+    const seen = new Set<number>();
+    for (let i = 0; i < px.length; i += 16) seen.add((px[i]! << 16) | (px[i + 1]! << 8) | px[i + 2]!);
+    return seen.size;
+  }, png);
+}
+
+test('home shows the Lily Leap card with Play, Learn and How to play', async ({ page }) => {
+  await page.goto('/');
+  for (const name of ['Play', 'Learn', 'How to play']) {
+    await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
+  }
+});
+
+test('a hot-seat turn: take a die, hop to a glowing pad, pass to the next player', async ({ page }) => {
+  await page.goto(`/play/local/lily-leap?seed=${SEED}`);
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('status').filter({ hasText: "Player 1's turn" })).toBeVisible();
+  await expect(page.locator('canvas')).toBeVisible();
+
+  // The pool chip lists "<Colour><face>" per die; take one showing 1, so it lands on the first pad.
+  const pool = (await page.getByRole('list', { name: 'Dice pool' }).getByRole('listitem').allTextContents()).map((t) => t.trim());
+  const colour = (Object.keys(DIE_SPOTS) as (keyof typeof DIE_SPOTS)[]).find((c) => pool.includes(`${c}1`));
+  if (!colour) throw new Error(`no die showing 1 in ${pool.join(' ')}`);
+  const [dieX, dieY] = DIE_SPOTS[colour];
+
+  // Picks land once the scene has rendered; retry the click until the selection hint appears.
+  const hint = page.getByText(`Click a glowing pad to move the ${colour} frog.`);
+  await expect(async () => {
+    await page.mouse.click(dieX, dieY);
+    await expect(hint).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
+
+  await page.mouse.click(PAD_A1[0], PAD_A1[1]);
+  await page.getByRole('button', { name: 'Continue' }).click({ timeout: 20_000 });
+  await expect(page.getByRole('status').filter({ hasText: "Player 2's turn" })).toBeVisible();
+});
+
+test('the tutorial advances to step 2 on Next', async ({ page }) => {
+  await page.goto('/learn/lily-leap');
+  await expect(page.getByLabel('Step 1 of', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByLabel('Step 2 of', { exact: false })).toBeVisible();
+});
+
+test('the rulebook draws its diagrams', async ({ page }) => {
+  await page.goto('/games/lily-leap/rules');
+  const diagram = page.getByRole('img').first();
+  await diagram.scrollIntoViewIfNeeded();
+  // A blank diagram is one flat colour; a drawn island has hundreds.
+  await expect.poll(() => distinctColours(page, diagram), { timeout: 20_000 }).toBeGreaterThan(50);
+});
