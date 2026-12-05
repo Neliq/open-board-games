@@ -1,8 +1,10 @@
 import type { HexKey } from '@obg/components/boards/hex';
 import type { Bag } from '@obg/components/resources';
 import type { GameState, PlayerId } from '@obg/engine';
-import { CARDS, cardKey } from './cards';
-import { BANNER_POINTS, PIECES, ids, type Resource } from './constants';
+import { add } from '@obg/components/resources';
+import { CARDS, cardKey, hasCharter } from './cards';
+import { BANNER_POINTS, GRANARY_LIMIT, HOLD_LIMIT, PIECES, YIELD, ids, type Resource } from './constants';
+import { BOARD } from './map';
 import type { CloudwrightsG, TileProps } from './state';
 
 type S = GameState<CloudwrightsG>;
@@ -38,3 +40,36 @@ export function piecesLeft(s: S, p: PlayerId): { bridge: number; camp: number; v
 }
 
 export const handOf = (s: S, p: PlayerId): Bag<Resource> => s.g.hands[p] ?? {};
+
+/** Resources `p` may keep at the end of their turn (gold counts). */
+export const holdLimit = (s: S, p: PlayerId): number => (hasCharter(s, p, 'granary') ? GRANARY_LIMIT : HOLD_LIMIT);
+
+/**
+ * What the current dice give each player: every distinct number once, per face-up tile showing it
+ * (the storm's tile is silent, except for Storm Ward holders); camps take 1, villages 2. A Timber
+ * Mill adds 1 timber once when the roll gave its owner any.
+ */
+export function production(s: S): Record<PlayerId, Bag<Resource>> {
+  const out: Record<PlayerId, Bag<Resource>> = Object.fromEntries(s.ctx.players.map((p) => [p, {}]));
+  const faces = new Set(s.g.dice ?? []);
+  for (const [corner, b] of Object.entries(s.g.buildings)) {
+    const gain = out[b.owner]!;
+    for (const k of BOARD.corners[corner]!.hexes) {
+      const tile = tileAt(s, k);
+      if (!tile || !faces.has(tile.face)) continue;
+      if (s.g.storm === k && !hasCharter(s, b.owner, 'stormWard')) continue;
+      add(gain, { [YIELD[tile.kind]]: b.kind === 'village' ? 2 : 1 });
+    }
+  }
+  for (const [p, gain] of Object.entries(out)) {
+    if (gain.timber && hasCharter(s, p, 'timberMill')) gain.timber++;
+  }
+  return out;
+}
+
+/** Why the storm cannot go to `hex` (null = off the map); null when it can. */
+export function stormTargetProblem(s: S, hex: HexKey | null): string | null {
+  if (hex === s.g.storm) return 'the storm is already there';
+  if (hex !== null && !isFaceUp(s, hex)) return 'the storm needs a face-up tile';
+  return null;
+}

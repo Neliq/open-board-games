@@ -1,11 +1,30 @@
 import { defineGame, redactForViewer, type GameDefinition } from '@obg/engine';
 import { z } from 'zod';
+import {
+  applyNudge,
+  applyProduce,
+  applyRoll,
+  applyStorm,
+  enumerateNudge,
+  enumerateStorm,
+  isNudgeLegal,
+  isStormLegal,
+  type NudgePayload,
+  type StormPayload,
+} from './moves/roll';
+import { applyEndTurn, enumerateEndTurn, isEndTurnLegal, type EndTurnPayload } from './moves/turn';
+import { RESOURCES } from './constants';
 import { applyPlace, enumeratePlace, isPlaceLegal, snakeOrder, type PlacePayload } from './moves/setup';
 import { setupCloudwrights } from './setup';
 import type { CloudwrightsG } from './state';
 
 export type CloudwrightsMoves = {
   place: PlacePayload;
+  roll: Record<string, never>;
+  nudge: NudgePayload;
+  produce: Record<string, never>;
+  moveStorm: StormPayload;
+  endTurn: EndTurnPayload;
 };
 
 export const cloudwrights: GameDefinition<CloudwrightsG, CloudwrightsMoves> = defineGame({
@@ -17,10 +36,10 @@ export const cloudwrights: GameDefinition<CloudwrightsG, CloudwrightsMoves> = de
   playerView: (s, viewer) => redactForViewer(s, viewer),
   phases: {
     setup: { moves: ['place'] },
-    roll: { moves: [] },
-    nudge: { moves: [] },
-    storm: { moves: [] },
-    act: { moves: [] },
+    roll: { moves: ['roll'] },
+    nudge: { moves: ['nudge', 'produce'] },
+    storm: { moves: ['moveStorm'] },
+    act: { moves: ['endTurn'] },
   },
   moves: {
     place: {
@@ -28,6 +47,26 @@ export const cloudwrights: GameDefinition<CloudwrightsG, CloudwrightsMoves> = de
       isLegal: isPlaceLegal,
       enumerate: enumeratePlace,
       apply: applyPlace,
+    },
+    roll: { payload: z.object({}), enumerate: () => [{}], apply: applyRoll },
+    nudge: {
+      payload: z.object({ die: z.union([z.literal(0), z.literal(1)]), delta: z.union([z.literal(-1), z.literal(1)]) }),
+      isLegal: isNudgeLegal,
+      enumerate: enumerateNudge,
+      apply: applyNudge,
+    },
+    produce: { payload: z.object({}), enumerate: () => [{}], apply: applyProduce },
+    moveStorm: {
+      payload: z.object({ hex: z.string().nullable() }),
+      isLegal: isStormLegal,
+      enumerate: enumerateStorm,
+      apply: applyStorm,
+    },
+    endTurn: {
+      payload: z.object({ discard: z.partialRecord(z.enum(RESOURCES), z.number()).optional() }),
+      isLegal: isEndTurnLegal,
+      enumerate: enumerateEndTurn,
+      apply: applyEndTurn,
     },
   },
 });
