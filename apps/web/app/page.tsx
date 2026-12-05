@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Button } from '@obg/ui/components/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@obg/ui/components/card';
-import { CATALOG } from '../lib/games';
+import { CATALOG, hasTutorial } from '../lib/games';
 import { strings } from '../lib/strings.en';
 
 export default function HomePage() {
@@ -29,9 +29,11 @@ export default function HomePage() {
                 <Button asChild>
                   <Link href={`/play/local/${game.id}`}>{strings.play}</Link>
                 </Button>
-                <Button asChild variant="secondary">
-                  <Link href={`/learn/${game.id}`}>{strings.learn}</Link>
-                </Button>
+                {hasTutorial(game.id) && (
+                  <Button asChild variant="secondary">
+                    <Link href={`/learn/${game.id}`}>{strings.learn}</Link>
+                  </Button>
+                )}
                 <Button asChild variant="outline">
                   <Link href={`/games/${game.id}/rules`}>{strings.howToPlay}</Link>
                 </Button>

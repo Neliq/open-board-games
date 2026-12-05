@@ -31,8 +31,9 @@ async function distinctColours(page: Page, target: Locator): Promise<number> {
 
 test('home shows the Lily Leap card with Play, Learn and How to play', async ({ page }) => {
   await page.goto('/');
+  const card = page.locator('[data-slot="card"]').filter({ hasText: 'Lily Leap' });
   for (const name of ['Play', 'Learn', 'How to play']) {
-    await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
+    await expect(card.getByRole('link', { name, exact: true })).toBeVisible();
   }
 });
 
@@ -75,5 +76,29 @@ test('the rulebook draws its diagrams', async ({ page }) => {
   const diagram = page.getByRole('img').first();
   await diagram.scrollIntoViewIfNeeded();
   // A blank diagram is one flat colour; a drawn island has hundreds.
+  await expect.poll(() => distinctColours(page, diagram), { timeout: 20_000 }).toBeGreaterThan(50);
+});
+
+test('Gem Guild: two bots trade turns on a drawn table; no Learn link without a tutorial', async ({ page }) => {
+  await page.goto('/');
+  const card = page.locator('[data-slot="card"]').filter({ hasText: 'Gem Guild' });
+  await expect(card.getByRole('link', { name: 'Play', exact: true })).toBeVisible();
+  await expect(card.getByRole('link', { name: 'Learn', exact: true })).toHaveCount(0);
+
+  await page.goto('/play/local/gem-guild?seed=3');
+  await page.getByLabel('Player 1 type').selectOption('bot');
+  await page.getByLabel('Player 2 type').selectOption('bot');
+  await page.getByRole('button', { name: 'Start' }).click();
+  const canvas = page.locator('canvas');
+  await expect(canvas).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: "Player 1's turn" })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: "Player 2's turn" })).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => distinctColours(page, canvas), { timeout: 20_000 }).toBeGreaterThan(50);
+});
+
+test('the Gem Guild rulebook draws its diagrams', async ({ page }) => {
+  await page.goto('/games/gem-guild/rules');
+  const diagram = page.getByRole('img').first();
+  await diagram.scrollIntoViewIfNeeded();
   await expect.poll(() => distinctColours(page, diagram), { timeout: 20_000 }).toBeGreaterThan(50);
 });
