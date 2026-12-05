@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import {
   BoxGeometry,
   DoubleSide,
@@ -46,7 +46,7 @@ const padMaterial = (k: PadHighlight) =>
         roughness: 0.55,
         side: DoubleSide,
         emissive: k ? HIGHLIGHT_COLORS[k] : '#000000',
-        emissiveIntensity: k ? 0.4 : 0,
+        emissiveIntensity: k ? 0.25 : 0,
       }),
   );
 /** The glowing outline round a highlighted stone. */
@@ -64,7 +64,7 @@ const rimMaterial = (k: Exclude<PadHighlight, undefined>): Material =>
 const rimGeometry = () =>
   shared('rimGeo', () => {
     // A hexagonal tube hugging the stone's top edge (vertices turned to match the stone's).
-    const g = new TorusGeometry(0.84, 0.05, 4, 6);
+    const g = new TorusGeometry(0.9, 0.05, 4, 6);
     g.rotateX(-Math.PI / 2);
     g.rotateY(Math.PI / 6);
     g.translate(0, STONE_TOP + 0.01, 0);
@@ -72,7 +72,7 @@ const rimGeometry = () =>
   });
 const foamGeometry = () =>
   shared('foamGeo', () => {
-    const g = new RingGeometry(0.86, 1.0, 6, 1, Math.PI / 6);
+    const g = new RingGeometry(0.94, 1.06, 6, 1, Math.PI / 6);
     g.rotateX(-Math.PI / 2);
     g.translate(0, RIVER_Y + 0.012, 0);
     return g;
@@ -139,15 +139,20 @@ export function PadBody(p: PadBodyProps) {
   const drift = qualityProfile(tier).ambient && !reduced;
   const leaf = useRef<Group>(null);
 
-  const rng = mulberry32(hashSeed(seed));
-  const notch = rng() * Math.PI * 2;
-  const phase = rng() * Math.PI * 2;
-  const phase2 = rng() * Math.PI * 2;
-  const wantsFlower = rng() < 0.22;
-  const flowerAt = rng() * Math.PI * 2;
-  const flowerSpin = rng() * Math.PI * 2;
-  const cracks = cracked ? crackSegments(rng) : [];
-  const chipCorner = Math.floor(rng() * 6);
+  const look = useMemo(() => {
+    const rng = mulberry32(hashSeed(seed));
+    return {
+      notch: rng() * Math.PI * 2,
+      phase: rng() * Math.PI * 2,
+      phase2: rng() * Math.PI * 2,
+      wantsFlower: rng() < 0.22,
+      flowerAt: rng() * Math.PI * 2,
+      flowerSpin: rng() * Math.PI * 2,
+      cracks: cracked ? crackSegments(rng) : [],
+      chipCorner: Math.floor(rng() * 6),
+    };
+  }, [seed, cracked]);
+  const { notch, phase, phase2, wantsFlower, flowerAt, flowerSpin, cracks, chipCorner } = look;
 
   useClockedFrame((t) => {
     const g = leaf.current;
@@ -173,7 +178,7 @@ export function PadBody(p: PadBodyProps) {
           <mesh
             geometry={chipGeometry()}
             material={chipMaterial()}
-            position={[Math.sin(chipAngle) * 0.73, STONE_TOP - 0.025, Math.cos(chipAngle) * 0.73]}
+            position={[Math.sin(chipAngle) * 0.84, STONE_TOP - 0.03, Math.cos(chipAngle) * 0.84]}
             rotation={[0, chipAngle, 0.2]}
           />
         )}
@@ -198,9 +203,9 @@ export function PadBody(p: PadBodyProps) {
           <mesh
             geometry={flowerGeometry()}
             material={flowerMaterial()}
-            position={[Math.cos(flowerAt) * 0.48, PAD_SURFACE, Math.sin(flowerAt) * 0.48]}
+            position={[Math.cos(flowerAt) * 0.34, PAD_SURFACE, Math.sin(flowerAt) * 0.34]}
             rotation={[0, flowerSpin, 0]}
-            scale={0.55}
+            scale={0.5}
             castShadow
           />
         )}

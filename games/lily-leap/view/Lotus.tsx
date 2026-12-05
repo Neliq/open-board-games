@@ -13,7 +13,7 @@ const centreMat = new MeshBasicMaterial({ color: new Color(1.7, 1.25, 0.35), ton
 export function Lotus(p: { highlight?: PadHighlight }) {
   return (
     <group name="lotus">
-      <PadBody seed="lotus" highlight={p.highlight} scale={1.16}>
+      <PadBody seed="lotus" highlight={p.highlight} scale={1.08}>
         <mesh
           geometry={lotusPetalGeometry()}
           material={flowerMaterial()}

@@ -12,8 +12,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Colors baked into the merged geometries (their materials use vertex colors). */
 export const COLORS = {
-  stoneSide: '#8d948c',
-  stoneMoss: '#6f9a55',
+  stoneSide: '#a3aaa1',
+  stoneMoss: '#82b062',
   padBase: '#4f9a3c',
   padTop: '#6cbf4e',
   vein: '#8fd46a',
@@ -26,10 +26,10 @@ export const COLORS = {
 /** Notch cut out of a lily pad, in radians. */
 export const NOTCH = 0.55;
 /** Lily pad radius, and the height of its top surface (frogs stand on it). */
-export const PAD_RADIUS = 0.72;
+export const PAD_RADIUS = 0.58;
 export const PAD_SURFACE = 0.2;
 /** Top of the stepping stone the pad rests on. */
-export const STONE_TOP = 0.14;
+export const STONE_TOP = 0.17;
 
 function paint(g: BufferGeometry, hex: string): BufferGeometry {
   const c = new Color(hex);
@@ -51,8 +51,8 @@ let stone: BufferGeometry | undefined;
 /** A low hex stepping stone: grey flanks, a mossy top. Flat shaded; vertex colors. */
 export function stoneGeometry(): BufferGeometry {
   if (!stone) {
-    const g = new CylinderGeometry(0.8, 0.9, 0.26, 6);
-    g.translate(0, STONE_TOP - 0.13, 0);
+    const g = new CylinderGeometry(0.9, 0.97, 0.29, 6);
+    g.translate(0, STONE_TOP - 0.145, 0);
     const pos = g.getAttribute('position');
     const normal = g.getAttribute('normal');
     const colors = new Float32Array(pos.count * 3);
@@ -91,9 +91,9 @@ export function padGeometry(): BufferGeometry {
     const parts: BufferGeometry[] = [paint(rim, COLORS.padBase), paint(top, COLORS.padTop)];
     for (let i = 0; i < 7; i++) {
       const a = NOTCH / 2 + ((i + 0.5) / 7) * len;
-      const vein = new BoxGeometry(0.58, 0.008, 0.03);
+      const vein = new BoxGeometry(0.46, 0.008, 0.025);
       vein.rotateY(a);
-      vein.translate(Math.cos(a) * 0.34, PAD_SURFACE + 0.004, -Math.sin(a) * 0.34);
+      vein.translate(Math.cos(a) * 0.28, PAD_SURFACE + 0.004, -Math.sin(a) * 0.28);
       parts.push(paint(vein, COLORS.vein));
     }
     pad = merge(parts);
@@ -154,9 +154,9 @@ let lotus: BufferGeometry | undefined;
 /** The Golden Lotus' petals: three open rings round a clear middle where the frogs stand. */
 export function lotusPetalGeometry(): BufferGeometry {
   lotus ??= petals([
-    { count: 10, radius: 0.64, tilt: 1.0, length: 0.62, width: 0.3, color: COLORS.petalOuter, twist: 0 },
-    { count: 8, radius: 0.52, tilt: 0.62, length: 0.6, width: 0.27, color: COLORS.petalMid, twist: 0.3 },
-    { count: 6, radius: 0.42, tilt: 0.3, length: 0.56, width: 0.24, color: COLORS.petalInner, twist: 0.6 },
+    { count: 10, radius: 0.64, tilt: 1.0, length: 0.46, width: 0.4, color: COLORS.petalOuter, twist: 0 },
+    { count: 8, radius: 0.52, tilt: 0.62, length: 0.45, width: 0.36, color: COLORS.petalMid, twist: 0.3 },
+    { count: 6, radius: 0.42, tilt: 0.3, length: 0.42, width: 0.32, color: COLORS.petalInner, twist: 0.6 },
   ]);
   return lotus;
 }
