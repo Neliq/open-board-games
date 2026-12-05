@@ -1,5 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
+/**
+ * A click whose pointer travelled further than this (px, pointerdown to click) ended a camera
+ * drag, not a pick. R3F fires `onClick` on whatever was under the pointer at pointerdown and
+ * release regardless of movement, so an orbit drag over a highlighted pad would commit a move.
+ */
+export const PICK_MAX_DRAG_PX = 4;
+
 export function Pickable(p: { enabled: boolean; highlighted?: boolean; onPick(): void; children: ReactNode }) {
   const { enabled, highlighted = false, onPick, children } = p;
   const [hovered, setHovered] = useState(false);
@@ -18,6 +25,7 @@ export function Pickable(p: { enabled: boolean; highlighted?: boolean; onPick():
       onClick={(e) => {
         if (!enabled) return;
         e.stopPropagation();
+        if ((e.delta ?? 0) > PICK_MAX_DRAG_PX) return;
         onPick();
       }}
       onPointerOver={(e) => {

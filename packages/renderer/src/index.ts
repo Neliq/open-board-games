@@ -3,5 +3,5 @@ export { createAnimationQueue, type AnimStep, type AnimationQueue } from './anim
 export { useAnimationQueue } from './animation/useAnimationQueue';
 export { fitWidth, overviewPreset, type CameraPreset } from './camera';
 export { TableCanvas } from './TableCanvas';
-export { Pickable } from './Pickable';
+export { PICK_MAX_DRAG_PX, Pickable } from './Pickable';
 export type { GameClientModule, GameViewProps } from './types';
