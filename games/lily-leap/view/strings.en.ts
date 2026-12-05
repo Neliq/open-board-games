@@ -14,6 +14,12 @@ export const strings = {
   hintDestination: (color: string) => `Click a glowing pad to move the ${color} frog.`,
   hintBranch: 'The paths split here. Pick a glowing branch.',
   hintBluff: (color: string) => `The ${color} frog is on the bank: ↩ moves nothing. Take the die anyway?`,
+  poolLabel: 'Dice pool',
+  secretLabel: 'Your secret frog',
+  secretYours: 'Your frog',
+  secretHidden: 'Hidden',
+  revealLabel: 'Frog colors revealed',
+  revealPlayer: (name: string) => name,
   confirm: 'Confirm',
   cancel: 'Cancel',
 };

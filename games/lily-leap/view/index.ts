@@ -4,3 +4,5 @@ export * from './layout';
 export * from './selection';
 export * from './animations';
 export { strings } from './strings.en';
+export { LilyLeapOverlay } from './LilyLeapOverlay';
+export { SecretCard } from './SecretCard';
