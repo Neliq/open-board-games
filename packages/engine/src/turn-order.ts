@@ -1,5 +1,5 @@
-import type { TurnOrder } from './game.js';
-import { EngineError } from './table.js';
+import type { TurnOrder } from './game';
+import { EngineError } from './table';
 
 export const turnOrder: { clockwise(): TurnOrder } = {
   clockwise: () => ({

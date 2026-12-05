@@ -1,5 +1,5 @@
-import type { GameState } from './game.js';
-import type { Entity, PlayerId, Zone } from './types.js';
+import type { GameState } from './game';
+import type { Entity, PlayerId, Zone } from './types';
 
 function hiddenFrom(z: Zone, viewer: PlayerId | 'spectator'): boolean {
   if (z.visibility === 'public') return false;

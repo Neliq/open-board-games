@@ -8,8 +8,8 @@ import {
   enumerateLegal,
   EngineError,
   type GameState,
-} from '../index.js';
-import { ticTacToe, type TttG } from './tictactoe.fixture.js';
+} from '../index';
+import { ticTacToe, type TttG } from './tictactoe.fixture';
 
 describe('rejections leave input untouched', () => {
   it('occupied cell, wrong player, bad payload', () => {

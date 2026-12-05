@@ -1,4 +1,4 @@
-import { EngineError } from './table.js';
+import { EngineError } from './table';
 
 export type RngState =
   | { kind: 'seeded'; seed: number; cursor: number }

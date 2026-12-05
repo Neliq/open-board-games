@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { EngineError } from '../index.js';
-import { createScenarioMatch, runScript } from '../scenario.js';
-import { ticTacToe } from './tictactoe.fixture.js';
+import { EngineError } from '../index';
+import { createScenarioMatch, runScript } from '../scenario';
+import { ticTacToe } from './tictactoe.fixture';
 
 describe('scenarios', () => {
   it('forcedRolls makes rng forced, after setup', () => {

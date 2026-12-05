@@ -1,6 +1,6 @@
 import type { z } from 'zod';
-import type { Rng, RngState } from './rng.js';
-import type { PlayerId, Table } from './types.js';
+import type { Rng, RngState } from './rng';
+import type { PlayerId, Table } from './types';
 
 export interface GameEvent {
   type: string;

@@ -7,8 +7,8 @@ import {
   entitiesIn,
   moveEntities,
   zoneOf,
-} from '../table.js';
-import type { Entity, Table } from '../types.js';
+} from '../table';
+import type { Entity, Table } from '../types';
 
 const ent = (id: string): Entity => ({ id, type: 't', props: {} });
 
