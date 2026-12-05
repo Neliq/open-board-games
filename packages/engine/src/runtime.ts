@@ -1,4 +1,4 @@
-import { produce } from 'immer';
+import { freeze, produce } from 'immer';
 import type { GameDefinition, GameEvent, GameOver, GameState, MoveApi } from './game.js';
 import { createRng, type RngState } from './rng.js';
 import { EngineError } from './table.js';
@@ -8,7 +8,11 @@ import type { PlayerId } from './types.js';
 export type MoveRequest = { move: string; payload: unknown };
 export type MoveResult<G> =
   | { ok: true; state: GameState<G>; events: GameEvent[] }
-  | { ok: false; error: string };
+  /**
+   * `kind: 'illegal'` = the request was rejected by the rules (turn, phase, schema, isLegal);
+   * `kind: 'engine'` = an engine fault surfaced while applying (e.g. RNG exhaustion, unknown phase).
+   */
+  | { ok: false; kind: 'illegal' | 'engine'; error: string };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyDef<G> = GameDefinition<G, any>;
@@ -41,17 +45,20 @@ export function createMatch<G>(
   const rng = createRng(rngState);
   const { table, g } = def.setup({ players: [...players], rng });
   const currentPlayer = orderOf(def).first([...players], rng);
-  return {
-    table,
-    g,
-    ctx: {
-      players: [...players],
-      currentPlayer,
-      turn: 1,
-      phase: initialPhase(def),
-      rng: rngState,
+  return freeze(
+    {
+      table,
+      g,
+      ctx: {
+        players: [...players],
+        currentPlayer,
+        turn: 1,
+        phase: initialPhase(def),
+        rng: rngState,
+      },
     },
-  };
+    true,
+  );
 }
 
 export function applyMove<G>(
@@ -60,25 +67,25 @@ export function applyMove<G>(
   player: PlayerId,
   req: MoveRequest,
 ): MoveResult<G> {
-  if (s.ctx.gameover) return { ok: false, error: 'game over' };
-  if (player !== s.ctx.currentPlayer) return { ok: false, error: 'not your turn' };
+  if (s.ctx.gameover) return { ok: false, kind: 'illegal', error: 'game over' };
+  if (player !== s.ctx.currentPlayer) return { ok: false, kind: 'illegal', error: 'not your turn' };
   const moveDef = Object.hasOwn(def.moves, req.move) ? def.moves[req.move] : undefined;
-  if (!moveDef) return { ok: false, error: `unknown move: ${req.move}` };
+  if (!moveDef) return { ok: false, kind: 'illegal', error: `unknown move: ${req.move}` };
   if (!allowedMoves(def, s.ctx.phase).includes(req.move)) {
-    return { ok: false, error: `move ${req.move} not allowed in phase ${s.ctx.phase}` };
+    return { ok: false, kind: 'illegal', error: `move ${req.move} not allowed in phase ${s.ctx.phase}` };
   }
   const parsed = moveDef.payload.safeParse(req.payload);
-  if (!parsed.success) return { ok: false, error: `invalid payload: ${parsed.error.message}` };
+  if (!parsed.success) return { ok: false, kind: 'illegal', error: `invalid payload: ${parsed.error.message}` };
   const payload = parsed.data;
   if (moveDef.isLegal) {
     let legal: true | string;
     try {
       legal = moveDef.isLegal(s, player, payload);
     } catch (e) {
-      if (e instanceof EngineError) return { ok: false, error: e.message };
+      if (e instanceof EngineError) return { ok: false, kind: 'illegal', error: e.message };
       throw e;
     }
-    if (legal !== true) return { ok: false, error: legal };
+    if (legal !== true) return { ok: false, kind: 'illegal', error: legal };
   }
 
   const events: GameEvent[] = [];
@@ -124,7 +131,7 @@ export function applyMove<G>(
     });
     return { ok: true, state: next, events };
   } catch (e) {
-    if (e instanceof EngineError) return { ok: false, error: e.message };
+    if (e instanceof EngineError) return { ok: false, kind: 'engine', error: e.message };
     throw e;
   }
 }

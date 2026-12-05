@@ -101,12 +101,12 @@ const tp = (s: GameState<TG>): string => s.ctx.currentPlayer;
 describe('rng persistence', () => {
   it('draws in apply advance ctx.rng in the returned state only', () => {
     const s = tstart();
-    const c0 = s.ctx.rng.cursor;
+    const c0 = (s.ctx.rng as { cursor: number }).cursor;
     const r = applyMove(testDef, s, tp(s), { move: 'roll', payload: {} });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.state.ctx.rng.cursor).toBe(c0 + 1);
-    expect(s.ctx.rng.cursor).toBe(c0);
+    expect((r.state.ctx.rng as { cursor: number }).cursor).toBe(c0 + 1);
+    expect((s.ctx.rng as { cursor: number }).cursor).toBe(c0);
     expect(s.g.n).toBe(0);
   });
 });
@@ -116,6 +116,7 @@ describe('error handling', () => {
     const s = tstart();
     expect(applyMove(testDef, s, tp(s), { move: 'strict', payload: {} })).toEqual({
       ok: false,
+      kind: 'illegal',
       error: 'nope',
     });
   });
@@ -123,6 +124,7 @@ describe('error handling', () => {
     const s = tstart();
     expect(applyMove(testDef, s, tp(s), { move: 'boom', payload: {} })).toEqual({
       ok: false,
+      kind: 'engine',
       error: 'kaboom',
     });
     expect(s.g.n).toBe(0);

@@ -75,3 +75,11 @@ describe('forced rng', () => {
     expect(r.pick(['a', 'b', 'c'])).toBe('c');
   });
 });
+
+describe('redacted rng', () => {
+  it('throws EngineError on any draw', () => {
+    const r = createRng({ kind: 'redacted' });
+    expect(() => r.int(1, 6)).toThrow(EngineError);
+    expect(() => r.int(1, 6)).toThrow(/redacted/);
+  });
+});

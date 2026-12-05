@@ -190,14 +190,14 @@ describe('lily leap movement', () => {
     const s = scenario({ dice: { green: 2 } });
     const before = JSON.stringify(s);
     const r = take(s, 'green', ['a3']);
-    expect(r).toEqual({ ok: false, error: 'illegal path' });
+    expect(r).toEqual({ ok: false, kind: 'illegal', error: 'illegal path' });
     expect(JSON.stringify(s)).toBe(before);
   });
 
   it('rejects a die that was already used', () => {
     const s = scenario({ dice: { green: 2 }, used: ['green'] });
     const before = JSON.stringify(s);
-    expect(take(s, 'green', ['a1', 'a2'])).toEqual({ ok: false, error: 'die not available' });
+    expect(take(s, 'green', ['a1', 'a2'])).toEqual({ ok: false, kind: 'illegal', error: 'die not available' });
     expect(JSON.stringify(s)).toBe(before);
   });
 

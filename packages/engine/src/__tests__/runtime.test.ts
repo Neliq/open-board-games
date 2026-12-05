@@ -19,7 +19,16 @@ describe('createMatch', () => {
     expect(['A', 'B']).toContain(a.ctx.currentPlayer);
     expect(a.ctx.turn).toBe(1);
     expect(a.ctx.phase).toBe('main');
-    expect(a.ctx.rng.cursor).toBeGreaterThan(0);
+    expect((a.ctx.rng as { cursor: number }).cursor).toBeGreaterThan(0);
+  });
+  it('returns a deeply frozen state', () => {
+    const s = start();
+    expect(Object.isFrozen(s)).toBe(true);
+    expect(Object.isFrozen(s.table.zones['cell:0'])).toBe(true);
+    expect(Object.isFrozen(s.ctx.rng)).toBe(true);
+    expect(() => {
+      (s.ctx as { turn: number }).turn = 99;
+    }).toThrow();
   });
   it('rejects wrong player counts', () => {
     expect(() => createMatch(ticTacToe, { players: ['A', 'B', 'C'], seed: 1 })).toThrow(EngineError);
@@ -42,12 +51,12 @@ describe('applyMove', () => {
   it('rejects an occupied cell and leaves state untouched', () => {
     const s = play(start(), 0);
     const r = applyMove(ticTacToe, s, s.ctx.currentPlayer, { move: 'place', payload: { cell: 0 } });
-    expect(r).toEqual({ ok: false, error: 'cell occupied' });
+    expect(r).toEqual({ ok: false, kind: 'illegal', error: 'cell occupied' });
   });
   it('rejects the wrong player', () => {
     const s = start();
     const r = applyMove(ticTacToe, s, other(s), { move: 'place', payload: { cell: 0 } });
-    expect(r).toEqual({ ok: false, error: 'not your turn' });
+    expect(r).toEqual({ ok: false, kind: 'illegal', error: 'not your turn' });
   });
   it('rejects bad payloads and unknown moves', () => {
     const s = start();
@@ -62,7 +71,7 @@ describe('applyMove', () => {
     for (const cell of [0, 3, 1, 4, 2]) s = play(s, cell);
     expect(s.ctx.gameover).toEqual({ winners: [x] });
     const r = applyMove(ticTacToe, s, s.ctx.currentPlayer, { move: 'place', payload: { cell: 8 } });
-    expect(r).toEqual({ ok: false, error: 'game over' });
+    expect(r).toEqual({ ok: false, kind: 'illegal', error: 'game over' });
     expect(enumerateLegal(ticTacToe, s, s.ctx.currentPlayer)).toEqual([]);
   });
   it('detects a draw', () => {
@@ -82,5 +91,36 @@ describe('enumerateLegal', () => {
   it('returns nothing for the non-current player', () => {
     const s = start();
     expect(enumerateLegal(ticTacToe, s, other(s))).toEqual([]);
+  });
+});
+
+describe('rejection kinds', () => {
+  it('marks rule rejections as illegal', () => {
+    const s = start();
+    const bad = applyMove(ticTacToe, s, s.ctx.currentPlayer, { move: 'place', payload: { cell: 'x' } });
+    const unknown = applyMove(ticTacToe, s, s.ctx.currentPlayer, { move: 'nope', payload: {} });
+    expect(bad).toMatchObject({ ok: false, kind: 'illegal' });
+    expect(unknown).toMatchObject({ ok: false, kind: 'illegal' });
+  });
+  it('marks engine faults raised inside apply as engine', () => {
+    const s = start();
+    const forced = {
+      ...s,
+      ctx: { ...s.ctx, rng: { kind: 'forced' as const, values: [], cursor: 0 } },
+    };
+    const def = {
+      ...ticTacToe,
+      moves: {
+        place: {
+          ...ticTacToe.moves.place,
+          apply: (_d: unknown, api: { rng: { int(a: number, b: number): number } }) => {
+            api.rng.int(1, 6);
+          },
+        },
+      },
+    } as unknown as typeof ticTacToe;
+    const r = applyMove(def, forced, forced.ctx.currentPlayer, { move: 'place', payload: { cell: 0 } });
+    expect(r).toMatchObject({ ok: false, kind: 'engine' });
+    if (!r.ok) expect(r.error).toMatch(/exhausted/);
   });
 });

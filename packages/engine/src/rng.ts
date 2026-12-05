@@ -2,7 +2,9 @@ import { EngineError } from './table.js';
 
 export type RngState =
   | { kind: 'seeded'; seed: number; cursor: number }
-  | { kind: 'forced'; values: number[]; cursor: number; label?: string };
+  | { kind: 'forced'; values: number[]; cursor: number; label?: string }
+  /** Placeholder in player views: carries no seed/cursor and cannot draw. */
+  | { kind: 'redacted' };
 
 export interface Rng {
   int(min: number, max: number): number;
@@ -33,6 +35,9 @@ export function createRng(state: RngState): Rng {
   const int = (min: number, max: number): number => {
     if (!Number.isInteger(min) || !Number.isInteger(max) || min > max) {
       throw new EngineError(`Invalid RNG range: [${min}, ${max}]`);
+    }
+    if (state.kind === 'redacted') {
+      throw new EngineError('Cannot draw from a redacted RNG (player views are not playable state)');
     }
     if (state.kind === 'seeded') {
       const r = mulberry32(mix(state.seed, state.cursor));
