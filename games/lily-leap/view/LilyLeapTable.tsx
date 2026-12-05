@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import type { Group } from 'three';
+import { DoubleSide, type Group } from 'three';
 import type { DieProps } from '@obg/components/dice';
 import { Die } from '@obg/components/dice/view';
 import { HexBoard } from '@obg/components/boards/graph/view';
@@ -12,6 +12,7 @@ import {
   overviewPreset,
   useAnimationQueue,
   type AnimStep,
+  type CameraPreset,
   type GameViewProps,
   type Vec3,
 } from '@obg/renderer';
@@ -30,12 +31,12 @@ import {
   poolSlot,
   tableBounds,
 } from './layout';
-import { clickPad, confirmEmpty, highlights, selectDie, type HighlightKind, type Selection } from './selection';
+import { clickPad, confirmEmpty, highlights, sceneHighlights, selectDie, type HighlightKind, type Selection } from './selection';
 import { strings } from './strings.en';
 
 const IDLE: Selection = { kind: 'idle' };
 const NO_HIGHLIGHTS: ReadonlyMap<NodeId, HighlightKind> = new Map();
-const CAMERA = (() => {
+const CAMERA: CameraPreset = (() => {
   // The overview frames the long river from quite far; pull it in a bit so frogs read clearly.
   const o = overviewPreset(tableBounds());
   const k = 0.68;
@@ -51,6 +52,8 @@ const TABLE_WIDTH = (() => {
   const { min, max } = tableBounds();
   return max[0] - min[0];
 })();
+/** The scene's default camera and the width it needs in view; shared by the table and rulebook diagrams. */
+export const LILY_LEAP_STAGE: { camera: CameraPreset; fitWidth: number } = { camera: CAMERA, fitWidth: TABLE_WIDTH };
 const SHORE = '#cfae7e';
 const TAG_COLORS = { bank: SHORE, lotus: '#f4b8cf' };
 const HOP_HEIGHT = 0.7;
@@ -194,13 +197,16 @@ function toSteps(plans: AnimPlan[], h: Handles): AnimStep[] {
 }
 
 export interface LilyLeapSceneProps extends GameViewProps<LilyLeapG> {
-  sel: Selection;
-  onSelect(s: Selection): void;
+  /** Defaults to idle. */
+  sel?: Selection;
+  /** Defaults to a no-op. */
+  onSelect?(s: Selection): void;
 }
+const NO_SELECT = () => {};
 
 /** Everything inside the canvas: river, frogs, dice, selection highlights and event animations. */
 export function LilyLeapScene(p: LilyLeapSceneProps) {
-  const { view, pending, canAct, onMove, onAnimationsDone, sel, onSelect } = p;
+  const { view, pending, canAct, onMove, onAnimationsDone, highlight, sel = IDLE, onSelect = NO_SELECT } = p;
   const queue = useAnimationQueue();
   const frogRefs = useRef(new Map<FrogColor, Group>());
   const dieRefs = useRef(new Map<FrogColor, Group>());
@@ -229,14 +235,15 @@ export function LilyLeapScene(p: LilyLeapSceneProps) {
   const pool = view.table.zones[ids.POOL]?.entities ?? [];
   const shownDice = FROG_COLORS.filter((c) => fx.rolling || pool.includes(ids.die(c)));
   const diceKey = `${shownDice.join(',')}|${fx.rolling}`;
-  useLayoutEffect(() => {
+  const placeDice = useEffectEvent(() => {
     FROG_COLORS.forEach((c, i) => {
       const g = dieRefs.current.get(c);
       if (!g) return;
       g.position.set(...poolSlot(i, FROG_COLORS.length));
       g.scale.setScalar(1);
     });
-  }, [diceKey]);
+  });
+  useLayoutEffect(() => placeDice(), [diceKey]);
 
   // One batch of animations per `pending`, planned from the current (pre-move) view.
   const planBatch = useEffectEvent((batch: Batch): AnimStep[] =>
@@ -247,6 +254,11 @@ export function LilyLeapScene(p: LilyLeapSceneProps) {
       setFx: (update) => setFxState((st) => ({ batch, fx: update(st.batch === batch ? st.fx : NO_FX) })),
     }),
   );
+  const snapToRest = useEffectEvent(() => {
+    placeFrogs();
+    for (const g of frogRefs.current.values()) g.rotation.set(0, 0, 0);
+    placeDice();
+  });
   const finishBatch = useEffectEvent(() => onAnimationsDone());
   useEffect(() => {
     if (!pending) return;
@@ -266,12 +278,17 @@ export function LilyLeapScene(p: LilyLeapSceneProps) {
       if (!finished) {
         queue.clear();
         busy.current = false;
+        // Cancelled mid-animation: nothing may stay mid-arc. Transient fx are keyed by batch, so they drop on their own.
+        snapToRest();
       }
     };
   }, [pending, queue]);
 
   const inputOn = canAct && pending === null;
-  const hl = inputOn ? highlights(sel) : NO_HIGHLIGHTS;
+  const glow = sceneHighlights(highlight);
+  // Selection highlights win over coached ones on the same pad.
+  const hl: ReadonlyMap<NodeId, HighlightKind> =
+    glow.pads.size === 0 ? (inputOn ? highlights(sel) : NO_HIGHLIGHTS) : new Map([...glow.pads, ...(inputOn ? highlights(sel) : [])]);
   const sunk = new Set([...view.g.sunk, ...fx.sinking]);
   const movingColor = inputOn && sel.kind !== 'idle' ? sel.color : undefined;
 
@@ -303,6 +320,7 @@ export function LilyLeapScene(p: LilyLeapSceneProps) {
         {...(inputOn ? { onPadClick: pickPad } : {})}
       />
       <LotusFlower />
+      {glow.bank && <BankGlow />}
       {fx.sinking.map((n) => (
         <SinkingPad key={n} node={n} register={registerSink} />
       ))}
@@ -315,7 +333,7 @@ export function LilyLeapScene(p: LilyLeapSceneProps) {
             else frogRefs.current.delete(c);
           }}
         >
-          <Frog color={c} highlighted={movingColor === c} />
+          <Frog color={c} highlighted={movingColor === c || glow.frogs.has(c)} />
         </group>
       ))}
       {shownDice.map((c) => {
@@ -336,7 +354,7 @@ export function LilyLeapScene(p: LilyLeapSceneProps) {
               color={DIE_HEX[c]}
               position={[0, 0, 0]}
               rolling={fx.rolling}
-              highlighted={movingColor === c}
+              highlighted={movingColor === c || glow.dice.has(c)}
               {...(inputOn ? { onPick: () => pickDie(c) } : {})}
             />
           </group>
@@ -371,6 +389,17 @@ function River() {
         <meshStandardMaterial color="#efe4c8" roughness={1} />
       </mesh>
     </group>
+  );
+}
+
+/** A glowing ring around the bank frogs; coaching only, it takes no clicks. */
+function BankGlow() {
+  const half = Math.abs(bankSlot('purple')[2]) + 0.7;
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[bankSlot('green')[0], BANK_Y + 0.03, 0]} scale={[1.1, half, 1]}>
+      <ringGeometry args={[0.85, 1, 48]} />
+      <meshStandardMaterial color="#ffd54a" emissive="#ffd54a" emissiveIntensity={0.6} side={DoubleSide} />
+    </mesh>
   );
 }
 
@@ -481,7 +510,7 @@ export function LilyLeapTable(p: GameViewProps<LilyLeapG>) {
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }} aria-label={strings.tableLabel}>
-      <TableCanvas camera={CAMERA} fitWidth={TABLE_WIDTH}>
+      <TableCanvas camera={p.focus ?? CAMERA} fitWidth={TABLE_WIDTH}>
         <LilyLeapScene {...p} sel={sel} onSelect={onSelect} />
       </TableCanvas>
       {inputOn && <SelectionHint sel={sel} onSelect={onSelect} onMove={onMove} />}

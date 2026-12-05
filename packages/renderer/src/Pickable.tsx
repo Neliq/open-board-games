@@ -1,3 +1,4 @@
+import { useThree } from '@react-three/fiber';
 import { useEffect, useState, type ReactNode } from 'react';
 
 /**
@@ -14,18 +15,26 @@ export function pickMaxDrag(pointerType: string | undefined): number {
   return pointerType === 'touch' || pointerType === 'pen' ? PICK_MAX_DRAG_PX_TOUCH : PICK_MAX_DRAG_PX;
 }
 
+function setCursor(el: HTMLElement, value: string): void {
+  el.style.cursor = value;
+}
+
 export function Pickable(p: { enabled: boolean; highlighted?: boolean; onPick(): void; children: ReactNode }) {
   const { enabled, highlighted = false, onPick, children } = p;
   const [hovered, setHovered] = useState(false);
   const active = enabled && hovered;
 
+  // The cursor belongs to this canvas, not the page: several canvases/views may share a document.
+  const gl = useThree((s) => s.gl);
+
   useEffect(() => {
     if (!active) return;
-    document.body.style.cursor = 'pointer';
+    const el = gl.domElement;
+    setCursor(el, 'pointer');
     return () => {
-      document.body.style.cursor = '';
+      setCursor(el, '');
     };
-  }, [active]);
+  }, [active, gl]);
 
   return (
     <group
@@ -43,7 +52,7 @@ export function Pickable(p: { enabled: boolean; highlighted?: boolean; onPick():
       onPointerOut={() => setHovered(false)}
     >
       {children}
-      {enabled && (highlighted || hovered) && (
+      {(highlighted || (enabled && hovered)) && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
           <ringGeometry args={[0.55, 0.7, 32]} />
           <meshBasicMaterial color={hovered ? '#ffffff' : '#ffd54a'} transparent opacity={0.85} />

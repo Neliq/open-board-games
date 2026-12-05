@@ -7,3 +7,6 @@ export * from './definition';
 export { ownerOf, rolesOf } from './winning';
 export * from './bot';
 export * from './manifest';
+export * from './scenarios';
+export * from './rules.en';
+export * from './tutorial.en';

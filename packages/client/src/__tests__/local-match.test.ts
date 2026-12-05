@@ -1,4 +1,4 @@
-import { enumerateLegal, type GameState } from '@obg/engine';
+import { createMatch, enumerateLegal, type GameState } from '@obg/engine';
 import { chooseBotMove, lilyLeap, type LilyLeapG } from '@obg/lily-leap';
 import { describe, expect, it } from 'vitest';
 import type { Seat } from '@obg/engine';
@@ -216,5 +216,61 @@ describe('determinism and restart', () => {
     expect(st.lastError).toBeNull();
     expect(st.state.ctx.gameover).toBeUndefined();
     expect(st.state).toEqual(make([bot('a'), bot('b'), bot('c')], 12, false).store.getState().state);
+  });
+});
+
+describe('initial / reset', () => {
+  const fixed = (sunk: string[]): GameState<LilyLeapG> => {
+    const base = createMatch(lilyLeap, { players: ['p1', 'p2'], seed: 3 });
+    return { ...base, g: { landings: {}, sunk } };
+  };
+  const mk = (initial: GameState<LilyLeapG>, animate = true) =>
+    createLocalMatch<LilyLeapG>({
+      def: lilyLeap,
+      seats: [human('p1'), human('p2')],
+      seed: 3,
+      animate,
+      initial,
+    });
+
+  it('[initial] starts from the given state', () => {
+    const m = mk(fixed(['y3', 'u1']));
+    expect(m.view().g.sunk).toEqual(['y3', 'u1']);
+  });
+
+  it('reset() after two moves restores the initial table, pending null, lastError null', () => {
+    const initial = fixed(['y3']);
+    const m = mk(initial, false);
+    m.confirmHandoff();
+    expect(m.submit(legalFirst(m)).ok).toBe(true);
+    m.confirmHandoff();
+    expect(m.submit(legalFirst(m)).ok).toBe(true);
+    expect(m.store.getState().state.table).not.toEqual(initial.table);
+    m.reset();
+    const st = m.store.getState();
+    expect(st.state).toEqual(initial);
+    expect(st.pending).toBeNull();
+    expect(st.lastError).toBeNull();
+  });
+
+  it('[RF2] reset() while pending drops the pending batch', () => {
+    const initial = fixed([]);
+    const m = mk(initial);
+    m.confirmHandoff();
+    expect(m.submit(legalFirst(m)).ok).toBe(true);
+    expect(m.store.getState().pending).not.toBeNull();
+    m.reset();
+    m.finishAnimation();
+    expect(m.store.getState().pending).toBeNull();
+    expect(m.store.getState().state).toEqual(initial);
+  });
+
+  it('reset() without initial returns to the seeded match', () => {
+    const m = make([human('p1'), human('p2')], 5, false);
+    const start = m.store.getState().state;
+    m.confirmHandoff();
+    m.submit(legalFirst(m));
+    m.reset();
+    expect(m.store.getState().state).toEqual(start);
   });
 });

@@ -1,4 +1,4 @@
-export { LilyLeapTable, LilyLeapScene, type LilyLeapSceneProps } from './LilyLeapTable';
+export { LilyLeapTable, LilyLeapScene, LILY_LEAP_STAGE, type LilyLeapSceneProps } from './LilyLeapTable';
 export { Frog, FROG_HEX, DIE_HEX } from './Frog';
 export * from './layout';
 export * from './selection';

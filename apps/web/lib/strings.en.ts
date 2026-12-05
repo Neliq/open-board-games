@@ -3,6 +3,11 @@ export const strings = {
   pitch: 'Free, open-source board games you can play together at one table, right in your browser.',
   catalogHeading: 'Games',
   play: 'Play',
+  learn: 'Learn',
+  howToPlay: 'How to play',
+  rules: {
+    pageTitle: (game: string) => `How to play ${game}`,
+  },
   backHome: '← Open Board Games',
   meta: {
     description: 'Open-source board games with a 3D hot-seat table.',
@@ -25,11 +30,23 @@ export const strings = {
   game: {
     rules: 'Rules',
     rulesTitle: 'Rules',
-    rulesComingSoon: 'Rulebook coming soon.',
+    openFullRules: 'Open full rules',
     loading: 'Setting up the table…',
     botError: (name: string, message: string) => `${name} could not move: ${message}`,
     moveError: (message: string) => `That move is not allowed: ${message}`,
     retry: 'Try again',
     dismiss: 'Dismiss',
+  },
+  learnPage: {
+    title: (game: string) => `Learn ${game}`,
+  },
+  tutorial: {
+    loading: 'Setting up the tutorial table…',
+    you: 'Learner',
+    opponent: (i: number) => (i === 1 ? 'Opponent' : `Opponent ${i}`),
+    skippedTitle: 'Tutorial skipped',
+    skippedBody: 'You can restart it any time from the home page.',
+    playRealGame: 'Play a real game',
+    home: 'Home',
   },
 } as const;

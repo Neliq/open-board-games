@@ -1,5 +1,5 @@
 /** Globs of packages that must stay free of UI / rendering dependencies. */
-export const PURE_GLOBS = ['packages/engine/**', 'packages/components/**/*.ts', 'packages/client/**', 'games/*/src/**'];
+export const PURE_GLOBS = ['packages/engine/**', 'packages/components/**/*.ts', 'packages/client/**', 'games/*/src/**', 'packages/rules/src/*.ts', 'packages/tutorial/src/*.ts'];
 
 const message = 'Pure packages (engine, components, client, game rules) must not depend on UI or rendering code.';
 

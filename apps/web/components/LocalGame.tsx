@@ -44,7 +44,7 @@ export function LocalGame(p: { manifest: GameManifest; seed: number }) {
             <CardTitle className="text-2xl">{strings.setup.title(manifest.name)}</CardTitle>
             <CardDescription>{manifest.tagline}</CardDescription>
           </div>
-          <RulesButton />
+          <RulesButton gameId={manifest.id} />
         </CardHeader>
         <CardContent>
           <SeatSetup players={manifest.players} onStart={(seats) => setPhase({ kind: 'playing', seats })} />

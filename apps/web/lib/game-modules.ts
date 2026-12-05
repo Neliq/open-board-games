@@ -1,8 +1,8 @@
 import type { ComponentType } from 'react';
-import type { BotFn, GameDefinition, GameManifest, GameState, PlayerId, Seat } from '@obg/engine';
-import type { GameViewProps } from '@obg/renderer';
-import { chooseBotMove, lilyLeap, lilyLeapManifest } from '@obg/lily-leap';
-import { LilyLeapOverlay, LilyLeapReveal, LilyLeapTable, SecretCard } from '@obg/lily-leap/view';
+import type { BotFn, GameDefinition, GameManifest, GameState, PlayerId, Scenario, Seat, Tutorial } from '@obg/engine';
+import type { CameraPreset, GameViewProps } from '@obg/renderer';
+import { chooseBotMove, lilyLeap, lilyLeapManifest, lilyLeapScenarios, lilyLeapTutorial } from '@obg/lily-leap';
+import { LILY_LEAP_STAGE, LilyLeapOverlay, LilyLeapReveal, LilyLeapScene, LilyLeapTable, SecretCard } from '@obg/lily-leap/view';
 
 /** What the web app needs from a game to host it: engine definition, bot and 3D views. */
 export interface GameClientModule<G> {
@@ -11,6 +11,14 @@ export interface GameClientModule<G> {
   def: GameDefinition<G, any>;
   bot?: BotFn<G>;
   Table: ComponentType<GameViewProps<G>>;
+  /** The scene without table chrome or input, for rulebook diagrams and the tutorial. */
+  Scene: ComponentType<GameViewProps<G>>;
+  /** The scene's default camera and the width it needs in view. */
+  stage: { camera: CameraPreset; fitWidth?: number };
+  /** Teaching scenarios by id (the rulebook's diagrams and the tutorial replay them). */
+  scenarios: Record<string, Scenario<G>>;
+  /** The guided tutorial, if the game has one (`/learn/<id>`). */
+  tutorial?: Tutorial<G>;
   Overlay?: ComponentType<{ view: GameState<G>; seats: Seat[]; peekFor?(p: PlayerId): GameState<G> }>;
 }
 
@@ -33,6 +41,10 @@ export const GAMES: Record<string, WebGameModule<any>> = {
     def: lilyLeap,
     bot: chooseBotMove,
     Table: LilyLeapTable,
+    Scene: LilyLeapScene,
+    stage: LILY_LEAP_STAGE,
+    scenarios: lilyLeapScenarios,
+    tutorial: lilyLeapTutorial,
     Overlay: LilyLeapOverlay,
     Secret: SecretCard,
     Reveal: LilyLeapReveal,

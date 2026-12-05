@@ -1,5 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { fitWidth, overviewPreset, presetValues, samePreset } from './camera';
+import { cameraMoveKind, fitWidth, overviewPreset, presetValues, samePreset } from './camera';
+
+describe('cameraMoveKind', () => {
+  const A = { position: [0, 6, 8] as [number, number, number], target: [0, 0, 0] as [number, number, number] };
+  const B = { position: [5, 6, 0] as [number, number, number], target: [1, 0, 0] as [number, number, number] };
+  const fitA2 = fitWidth(A, 30, 0.6, 40);
+  it('snaps on the first placement', () => {
+    expect(cameraMoveKind(null, { base: A, fitted: A }, false)).toBe('snap');
+  });
+  it('does nothing when nothing changed (by value)', () => {
+    expect(cameraMoveKind({ base: A, fitted: A }, { base: { ...A }, fitted: { ...A } }, false)).toBe('none');
+  });
+  it('eases on a base change even after an orbit', () => {
+    expect(cameraMoveKind({ base: A, fitted: A }, { base: B, fitted: B }, true)).toBe('ease');
+  });
+  it('eases on a resize refit when the user did not orbit', () => {
+    expect(fitA2).not.toEqual(A);
+    expect(cameraMoveKind({ base: A, fitted: A }, { base: A, fitted: fitA2 }, false)).toBe('ease');
+  });
+  it('leaves an orbited camera alone on resize', () => {
+    expect(cameraMoveKind({ base: A, fitted: A }, { base: A, fitted: fitA2 }, true)).toBe('none');
+  });
+});
 
 describe('samePreset / presetValues', () => {
   const make = () => overviewPreset({ min: [0, 0, 0], max: [4, 1, 4] });

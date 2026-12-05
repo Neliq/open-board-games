@@ -1,5 +1,5 @@
-import type { GameManifest } from '@obg/engine';
-import { lilyLeapManifest } from '@obg/lily-leap';
+import type { GameManifest, RuleBook, Tutorial } from '@obg/engine';
+import { lilyLeapManifest, lilyLeapRules, lilyLeapTutorial } from '@obg/lily-leap';
 
 /**
  * Server-safe catalog (manifests only). The playable client modules live in `./game-modules`,
@@ -7,6 +7,25 @@ import { lilyLeapManifest } from '@obg/lily-leap';
  */
 export const CATALOG: GameManifest[] = [lilyLeapManifest];
 
+/** Server-safe rulebooks (pure data) by game id. */
+const RULEBOOKS: Record<string, RuleBook> = {
+  [lilyLeapManifest.id]: lilyLeapRules,
+};
+
+/** Server-safe tutorials (pure data) by game id. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const TUTORIALS: Record<string, Tutorial<any>> = {
+  [lilyLeapManifest.id]: lilyLeapTutorial,
+};
+
 export function findManifest(id: string): GameManifest | undefined {
   return CATALOG.find((g) => g.id === id);
+}
+
+export function findRuleBook(gameId: string): RuleBook | undefined {
+  return Object.hasOwn(RULEBOOKS, gameId) ? RULEBOOKS[gameId] : undefined;
+}
+
+export function hasTutorial(gameId: string): boolean {
+  return Object.hasOwn(TUTORIALS, gameId);
 }

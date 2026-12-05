@@ -71,7 +71,7 @@ export default function Match(p: { gameId: string; seats: Seat[]; seed: number }
           </div>
         )}
         <div className="absolute bottom-3 right-3">
-          <RulesButton />
+          <RulesButton gameId={p.gameId} />
         </div>
       </div>
 
