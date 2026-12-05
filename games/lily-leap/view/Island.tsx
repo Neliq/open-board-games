@@ -18,11 +18,11 @@ const PALETTE = {
   woodLight: '#b98552',
   woodDark: '#8a5e3b',
   post: '#7a5133',
-  seaDeep: '#0d5c60',
-  seaGlow: '#22908f',
-  seaFoam: '#4fb5ae',
-  riverDeep: '#2fb9b0',
-  riverGlow: '#8af6e6',
+  seaDeep: '#0e4f55',
+  seaGlow: '#17696d',
+  seaFoam: '#2a8f8c',
+  riverDeep: '#1fa6a4',
+  riverGlow: '#5fdccf',
   foam: '#e9fffb',
 };
 
@@ -136,7 +136,7 @@ export function Island() {
       {/* sea, fading out radially into the page background */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[sea.cx, SEA_Y, sea.cz]} scale={[sea.rx, sea.rz, 1]} renderOrder={-2}>
         <circleGeometry args={[1, 64]} />
-        <WaterMaterial color={PALETTE.seaDeep} glow={PALETTE.seaGlow} foam={PALETTE.seaFoam} opacity={0.92} edgeFade />
+        <WaterMaterial color={PALETTE.seaDeep} glow={PALETTE.seaGlow} foam={PALETTE.seaFoam} opacity={0.95} edgeFade calm />
       </mesh>
       <mesh geometry={g.islandFoam} renderOrder={-1}>
         <meshBasicMaterial ref={foamMat} color={PALETTE.foam} transparent opacity={0.42} depthWrite={false} side={DoubleSide} />

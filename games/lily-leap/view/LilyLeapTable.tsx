@@ -19,6 +19,7 @@ import {
 import { BOARD, FROG_COLORS, frogNode, ids, type FrogColor, type LilyLeapG } from '../src';
 import { planAnimations, type AnimPlan } from './animations';
 import { DIE_HEX, Frog } from './Frog';
+import { CAMERA_LANDSCAPE, CAMERA_PORTRAIT, PORTRAIT_FIT_WIDTH } from './cameras';
 import { Island } from './Island';
 import {
   BANK_Y,
@@ -36,19 +37,6 @@ import { strings } from './strings.en';
 
 const IDLE: Selection = { kind: 'idle' };
 const NO_HIGHLIGHTS: ReadonlyMap<NodeId, HighlightKind> = new Map();
-/** Three-quarter view of the whole island from the front and above, aimed at the middle of the play area. */
-const CAMERA: CameraPreset = (() => {
-  const { min, max } = tableBounds();
-  const target: Vec3 = [(min[0] + max[0]) / 2, 0, (min[2] + max[2]) / 2];
-  const distance = 28;
-  const elevation = (42 * Math.PI) / 180;
-  const position: Vec3 = [
-    target[0],
-    target[1] + Math.sin(elevation) * distance,
-    target[2] + Math.cos(elevation) * distance,
-  ];
-  return { position, target };
-})();
 /** Bank to lotus; the camera backs off on narrow viewports so both ends stay in view. */
 const TABLE_WIDTH = (() => {
   const { min, max } = tableBounds();
@@ -62,7 +50,7 @@ export const LILY_LEAP_STAGE: {
   background: string;
   lighting: TableLighting;
 } = {
-  camera: CAMERA,
+  camera: CAMERA_LANDSCAPE,
   fitWidth: TABLE_WIDTH,
   // The island carries its own sea; the default ground plane would show through it.
   ground: false,
@@ -495,17 +483,33 @@ export function LilyLeapTable(p: GameViewProps<LilyLeapG>) {
   const sel = inputOn && held.turnKey === turnKey ? held.sel : IDLE;
   const onSelect = useCallback((s: Selection) => setHeld({ turnKey, sel: s }), [turnKey]);
 
+  // Narrow (portrait) containers get the river running up the screen; measured before the canvas mounts.
+  const box = useRef<HTMLDivElement>(null);
+  const [portrait, setPortrait] = useState<boolean | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => setPortrait(el.clientWidth > 0 && el.clientHeight > el.clientWidth);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%' }} aria-label={strings.tableLabel}>
-      <TableCanvas
-        camera={p.focus ?? CAMERA}
-        fitWidth={LILY_LEAP_STAGE.fitWidth}
-        ground={LILY_LEAP_STAGE.ground}
-        background={LILY_LEAP_STAGE.background}
-        lighting={LILY_LEAP_STAGE.lighting}
-      >
-        <LilyLeapScene {...p} sel={sel} onSelect={onSelect} />
-      </TableCanvas>
+    <div ref={box} style={{ position: 'relative', width: '100%', height: '100%' }} aria-label={strings.tableLabel}>
+      {portrait !== null && (
+        <TableCanvas
+          camera={p.focus ?? (portrait ? CAMERA_PORTRAIT : CAMERA_LANDSCAPE)}
+          fitWidth={portrait ? PORTRAIT_FIT_WIDTH : LILY_LEAP_STAGE.fitWidth}
+          ground={LILY_LEAP_STAGE.ground}
+          background={LILY_LEAP_STAGE.background}
+          lighting={LILY_LEAP_STAGE.lighting}
+        >
+          <LilyLeapScene {...p} sel={sel} onSelect={onSelect} />
+        </TableCanvas>
+      )}
       {inputOn && <SelectionHint sel={sel} onSelect={onSelect} onMove={onMove} />}
     </div>
   );

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FROG_COLORS } from '../../src';
 import { DOCK, TRAY } from '../island';
-import { BANK_Y, FROG_HEIGHT, bankSlot, frogRestPositions, padPosition, poolSlot, tableBounds } from '../layout';
+import { BANK_Y, DIE_SIZE, FROG_HEIGHT, TRAY_FLOOR, bankSlot, frogRestPositions, padPosition, poolSlot, tableBounds } from '../layout';
 import { scenario } from './fixtures';
 
 describe('layout', () => {
@@ -44,7 +44,7 @@ describe('layout', () => {
   });
 
   it('rests the dice on the tray floor', () => {
-    for (let i = 0; i < 5; i++) expect(poolSlot(i, 5)[1]).toBeCloseTo(TRAY.center[1] + 0.12 + 0.4);
+    for (let i = 0; i < 5; i++) expect(poolSlot(i, 5)[1]).toBeCloseTo(TRAY.center[1] + TRAY_FLOOR + DIE_SIZE / 2);
   });
 
   it('bounds the dock, the tray and every pad', () => {

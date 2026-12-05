@@ -23,6 +23,7 @@ uniform vec3 uGlow;
 uniform vec3 uFoam;
 uniform float uOpacity;
 uniform float uEdgeFade;
+uniform float uCalm;
 varying vec2 vUv;
 varying vec2 vWorld;
 `;
@@ -37,7 +38,7 @@ const TAIL = /* glsl */ `
 /** Lite tiers: one slow ripple, no foam, no second octave. */
 const FRAGMENT_SIMPLE = /* glsl */ `${HEAD}
 void main() {
-  float s = 0.5 + 0.5 * sin(vWorld.x * 0.8 + vWorld.y * 0.6 + uTime * 0.8);
+  float s = (0.5 + 0.5 * sin(vWorld.x * 0.8 + vWorld.y * 0.6 + uTime * 0.8)) * (1.0 - 0.9 * uCalm);
   vec3 c = mix(uColor, uGlow, 0.3 + 0.35 * s) * (1.0 + 0.6 * s);
 ${TAIL}`;
 
@@ -53,12 +54,14 @@ float waves(vec2 p, float t) {
   return a + b + c;
 }
 void main() {
+  // Calm water (the sea) keeps a slow, low-contrast drift: no glow band, no sparkle.
+  float live = 1.0 - 0.9 * uCalm;
   float r = waves(vWorld, uTime);
-  float shimmer = smoothstep(0.35, 1.5, r);
-  float band = 0.5 + 0.5 * sin(vWorld.x * 0.45 + uTime * 0.5 + sin(vWorld.y * 0.7) * 1.4);
-  vec3 c = mix(uColor, uGlow, 0.25 + 0.3 * band + 0.35 * shimmer) * (1.0 + 0.55 * shimmer + 0.25 * band);
-  float sparkle = smoothstep(1.25, 1.6, r);
-  c = mix(c, uFoam * 1.6, sparkle * 0.55);
+  float shimmer = smoothstep(0.35, 1.5, r) * live;
+  float band = (0.5 + 0.5 * sin(vWorld.x * 0.45 + uTime * 0.5 + sin(vWorld.y * 0.7) * 1.4)) * live;
+  vec3 c = mix(uColor, uGlow, 0.2 + 0.22 * band + 0.3 * shimmer) * (1.0 + 0.4 * shimmer + 0.15 * band);
+  float sparkle = smoothstep(1.25, 1.6, r) * (1.0 - uCalm);
+  c = mix(c, uFoam * 1.4, sparkle * 0.3);
 ${TAIL}`;
 
 function setTime(material: ShaderMaterial | null, time: number): void {
@@ -77,8 +80,10 @@ export function WaterMaterial(p: {
   foam?: string;
   opacity?: number;
   edgeFade?: boolean;
+  /** Low-contrast variant without glow band or sparkle, for large background water. */
+  calm?: boolean;
 }) {
-  const { color, glow, foam = '#ffffff', opacity = 1, edgeFade = false } = p;
+  const { color, glow, foam = '#ffffff', opacity = 1, edgeFade = false, calm = false } = p;
   const simple = qualityProfile(useQuality()).simpleWater;
   const ref = useRef<ShaderMaterial>(null);
   // Initial values only; the effects below keep the uniforms in step with the props.
@@ -96,6 +101,7 @@ export function WaterMaterial(p: {
           uFoam: { value: new Color() },
           uOpacity: { value: 1 },
           uEdgeFade: { value: 0 },
+          uCalm: { value: 0 },
         },
       },
     ],
@@ -109,7 +115,8 @@ export function WaterMaterial(p: {
     (u['uFoam']!.value as Color).set(foam);
     u['uOpacity']!.value = opacity;
     u['uEdgeFade']!.value = edgeFade ? 1 : 0;
-  }, [args, color, glow, foam, opacity, edgeFade]);
+    u['uCalm']!.value = calm ? 1 : 0;
+  }, [args, color, glow, foam, opacity, edgeFade, calm]);
   useClockedFrame((time) => setTime(ref.current, time));
   return <shaderMaterial key={simple ? 'simple' : 'full'} ref={ref} args={args as never} />;
 }

@@ -17,8 +17,10 @@ export const RIVER_Y = 0.1;
 /** Jitter of the outline radius, as a fraction of it. */
 const JITTER = 0.07;
 /** Clear ground wanted between anything on the table and the island's edge. */
-const MARGIN = 1.4;
-const OUTLINE_POINTS = 64;
+const MARGIN = 1.2;
+/** Squareness of the outline: 2 is an ellipse, higher hugs the rectangle of the play area more closely. */
+const SQUARENESS = 2.6;
+const OUTLINE_POINTS = 96;
 
 /** The points the island must hold: every pad rim, the dock, the tray and the frog and dice spots. */
 function mustEnclose(): Vec2[] {
@@ -46,11 +48,13 @@ export function islandOutline(seed: number): Vec2[] {
   const { min, max } = tableBounds();
   const cx = (min[0] + max[0]) / 2;
   const cz = (min[2] + max[2]) / 2;
-  // A rounder island than the bare play area, so there is ground behind the river for props.
+  // A little deeper than the bare play area, so there is ground behind the river for props.
   const a = (max[0] - min[0]) / 2;
-  const b = (max[2] - min[2]) / 2 + 1.5;
-  // The smallest scale of the (a, b) ellipse that holds every point, then room for margin and jitter.
-  const k = Math.max(...mustEnclose().map(([x, z]) => Math.hypot((x - cx) / a, (z - cz) / b)));
+  const b = (max[2] - min[2]) / 2 + 0.4;
+  // The smallest scale of the (a, b) superellipse that holds every point, then room for margin and jitter.
+  const k = Math.max(
+    ...mustEnclose().map(([x, z]) => (Math.abs((x - cx) / a) ** SQUARENESS + Math.abs((z - cz) / b) ** SQUARENESS) ** (1 / SQUARENESS)),
+  );
   const rx = (k * a + MARGIN) / (1 - JITTER);
   const rz = (k * b + MARGIN) / (1 - JITTER);
   const p1 = rng() * Math.PI * 2;
@@ -60,7 +64,10 @@ export function islandOutline(seed: number): Vec2[] {
     const t = (i / OUTLINE_POINTS) * Math.PI * 2;
     const wobble = 0.5 * Math.sin(2 * t + p1) + 0.3 * Math.sin(3 * t + p2) + 0.2 * (rng() * 2 - 1);
     const f = 1 + JITTER * wobble;
-    out.push([cx + Math.cos(t) * rx * f, cz + Math.sin(t) * rz * f]);
+    const c = Math.cos(t);
+    const n = Math.sin(t);
+    const e = 2 / SQUARENESS;
+    out.push([cx + Math.sign(c) * Math.abs(c) ** e * rx * f, cz + Math.sign(n) * Math.abs(n) ** e * rz * f]);
   }
   return out;
 }
