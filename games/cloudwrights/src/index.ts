@@ -6,5 +6,7 @@ export * from './setup';
 export * from './queries';
 export * from './moves/setup';
 export * from './definition';
+export * from './bot';
 export * from './manifest';
 export * from './scenarios';
+export * from './rules.en';
