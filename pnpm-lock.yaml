@@ -488,6 +488,28 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
 
+  packages/tutorial:
+    dependencies:
+      '@obg/client':
+        specifier: workspace:*
+        version: link:../client
+      '@obg/engine':
+        specifier: workspace:*
+        version: link:../engine
+      zustand:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/react@19.3.3)(immer@11.2.14)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
+    devDependencies:
+      '@obg/lily-leap':
+        specifier: workspace:*
+        version: link:../../games/lily-leap
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
   packages/ui:
     dependencies:
       class-variance-authority:

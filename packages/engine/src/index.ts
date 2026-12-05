@@ -40,3 +40,5 @@ export { createScenarioMatch, runScript } from './scenario';
 export type { BotFn, Seat, SeatKind } from './seats';
 export type { DiagramRef, RuleBook, RuleSection, SectionId, Vec3 } from './rulebook';
 export { SECTION_ORDER, validateRuleBook } from './rulebook';
+export type { ScriptedMove, Tutorial, TutorialStep } from './tutorial';
+export { movesMatch, validateTutorial } from './tutorial';
