@@ -20,7 +20,9 @@ import { BOARD, FROG_COLORS, frogNode, ids, type FrogColor, type LilyLeapG } fro
 import { planAnimations, type AnimPlan } from './animations';
 import { DIE_HEX, Frog } from './Frog';
 import { CAMERA_LANDSCAPE, CAMERA_PORTRAIT, PORTRAIT_FIT_WIDTH } from './cameras';
+import { Ambient } from './Ambient';
 import { Island } from './Island';
+import { Props } from './Props';
 import { CoachedBankContext, LilyPad } from './Pad';
 import {
   FROG_HEIGHT,
@@ -313,6 +315,8 @@ export function LilyLeapScene(p: LilyLeapSceneProps) {
   return (
     <group>
       <Island />
+      <Props />
+      <Ambient />
       <CoachedBankContext.Provider value={glow.bank}>
         <HexBoard
           board={BOARD}

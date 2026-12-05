@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createScenarioMatch, runScript, type GameState } from '@obg/engine';
 import { lilyLeap, type LilyLeapG } from '../../src';
 import { lilyLeapScenarios } from '../../src/scenarios';
+import { AnimationClockProvider, QualityProvider } from '@obg/renderer';
 import { LilyLeapScene } from '../LilyLeapTable';
 import { frogRestPositions } from '../layout';
 import { selectDie } from '../selection';
@@ -175,5 +176,54 @@ describe('LilyLeapScene dock', () => {
     };
     expect(await glow(false, false)).toBe(0);
     expect(await glow(how === 'select', how === 'coach')).toBeGreaterThan(0);
+  });
+});
+
+describe('LilyLeapScene ambient life', () => {
+  type Renderer = Awaited<ReturnType<typeof ReactThreeTestRenderer.create>>;
+  const scene = (tier: 'high' | 'lite' | 'diagram', clock?: { paused: boolean; timeScale: number }) => {
+    const { v0 } = firstHop();
+    const body = (
+      <QualityProvider value={tier}>
+        <LilyLeapScene view={v0} pending={null} canAct={false} onMove={() => {}} onAnimationsDone={() => {}} />
+      </QualityProvider>
+    );
+    return clock ? <AnimationClockProvider value={clock}>{body}</AnimationClockProvider> : body;
+  };
+  const named = (r: Renderer, name: string) => r.scene.findAll((o) => o.props.name === name);
+
+  it.each(['diagram', 'lite'] as const)('[RF2] has no ambient group in the %s tier', async (tier) => {
+    const r = await ReactThreeTestRenderer.create(scene(tier));
+    expect(named(r, 'ambient')).toHaveLength(0);
+    await r.unmount();
+  });
+
+  it('has an ambient group in the high tier, and props in every tier', async () => {
+    for (const tier of ['high', 'lite', 'diagram'] as const) {
+      const r = await ReactThreeTestRenderer.create(scene(tier));
+      expect(named(r, 'ambient'), tier).toHaveLength(tier === 'high' ? 1 : 0);
+      expect(named(r, 'props'), tier).toHaveLength(1);
+      await r.unmount();
+    }
+  });
+
+  it('[RF2] freezes the ambient creatures while the clock is paused', async () => {
+    const pose = (r: Renderer) =>
+      named(r, 'ambient')[0]!
+        .findAll((o) => o.type === 'Group')
+        .map((o) => (o.instance as unknown as { position: { toArray(): number[] } }).position.toArray());
+    const paused = await ReactThreeTestRenderer.create(scene('high', { paused: true, timeScale: 1 }));
+    await paused.advanceFrames(2, 1 / 60);
+    const before = pose(paused);
+    expect(before.length).toBeGreaterThan(0);
+    await paused.advanceFrames(60, 1 / 60);
+    expect(pose(paused)).toEqual(before);
+    await paused.unmount();
+    const running = await ReactThreeTestRenderer.create(scene('high'));
+    await running.advanceFrames(2, 1 / 60);
+    const a = pose(running);
+    await running.advanceFrames(60, 1 / 60);
+    expect(pose(running)).not.toEqual(a);
+    await running.unmount();
   });
 });
