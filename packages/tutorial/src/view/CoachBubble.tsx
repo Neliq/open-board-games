@@ -35,7 +35,7 @@ export function CoachBubble(p: {
   return (
     <section
       aria-label={strings.coachLabel}
-      className="flex max-h-[25dvh] w-full max-w-md flex-col gap-2 overflow-y-auto rounded-xl border bg-card/95 p-3 sm:max-h-[38dvh] sm:gap-3 sm:p-4 text-card-foreground shadow-lg"
+      className="flex max-h-[22dvh] w-full max-w-md flex-col gap-2 overflow-y-auto rounded-xl border bg-card/95 p-3 sm:max-h-[38dvh] sm:gap-3 sm:p-4 text-card-foreground shadow-lg"
     >
       <div
         role="img"

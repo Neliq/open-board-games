@@ -6,9 +6,10 @@ import { useStore } from 'zustand';
 import { createLocalMatch, type Seat } from '@obg/client';
 import { redactForViewer, type GameState, type PlayerId } from '@obg/engine';
 import { Button } from '@obg/ui/components/button';
-import { HandOffScreen, PeekButton, PlayerPanel, TurnBanner, WinDialog } from '@obg/ui/hud';
+import { HandOffScreen, PeekButton, PlayerPanel, QualityToggle, TurnBanner, WinDialog } from '@obg/ui/hud';
 import { GAMES } from '../lib/game-modules';
 import { canPeek } from '../lib/peek';
+import { useQualitySetting } from '../lib/quality';
 import { randomSeed } from '../lib/seats';
 import { strings } from '../lib/strings.en';
 import { useBotTurns } from '../lib/useBotTurns';
@@ -25,6 +26,7 @@ export default function Match(p: { gameId: string; seats: Seat[]; seed: number }
   const [match] = useState(() => createLocalMatch({ def: mod.def, seats: p.seats, seed: p.seed, bot: mod.bot }));
   const st = useStore(match.store);
   useBotTurns(match, st);
+  const quality = useQualitySetting();
 
   // Re-derived on every render (cheap); the table keys its effects on values, not identity.
   const view = match.view();
@@ -54,6 +56,8 @@ export default function Match(p: { gameId: string; seats: Seat[]; seed: number }
           canAct={match.canAct()}
           onMove={match.submit}
           onAnimationsDone={match.finishAnimation}
+          quality={quality.tier}
+          onQualityDecline={quality.demote}
         />
       </div>
       <div inert={handoff !== null}>
@@ -70,6 +74,9 @@ export default function Match(p: { gameId: string; seats: Seat[]; seed: number }
             <PlayerPanel seats={st.seats} current={over ? '' : view.ctx.currentPlayer} winners={over?.winners} />
           </div>
         )}
+        <div className="absolute right-3 top-[4.25rem]">
+          <QualityToggle choice={quality.choice} onChange={quality.setChoice} />
+        </div>
         <div className="absolute bottom-3 right-3">
           <RulesButton gameId={p.gameId} />
         </div>

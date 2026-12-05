@@ -4,6 +4,7 @@ import type { DieProps } from '@obg/components/dice';
 import { Die } from '@obg/components/dice/view';
 import { HexBoard } from '@obg/components/boards/graph/view';
 import type { NodeId } from '@obg/components/boards/graph';
+import { PerformanceMonitor } from '@react-three/drei';
 import {
   TableCanvas,
   hashSeed,
@@ -379,7 +380,11 @@ export function LilyLeapTable(p: GameViewProps<LilyLeapG>) {
           ground={LILY_LEAP_STAGE.ground}
           background={LILY_LEAP_STAGE.background}
           lighting={LILY_LEAP_STAGE.lighting}
+          {...(p.quality ? { quality: p.quality } : {})}
+          {...(p.onQualityDecline ? { onEffectsFailed: p.onQualityDecline } : {})}
         >
+          {/* Frame rate collapsing on the high tier drops the session to lite (unmounts once demoted). */}
+          {p.quality !== 'lite' && p.onQualityDecline && <PerformanceMonitor onDecline={p.onQualityDecline} />}
           <LilyLeapScene {...p} sel={sel} onSelect={onSelect} />
         </TableCanvas>
       )}

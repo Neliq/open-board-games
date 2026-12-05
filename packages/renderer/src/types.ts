@@ -13,4 +13,6 @@ export interface GameViewProps<G> {
   highlight?: readonly string[];
   /** Quality tier of the canvas this view renders in (also available via `useQuality`). */
   quality?: 'high' | 'lite';
+  /** The canvas cannot keep up (effects failed, frame rate collapsed): the host should drop to lite. */
+  onQualityDecline?(): void;
 }

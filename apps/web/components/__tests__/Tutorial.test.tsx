@@ -48,3 +48,14 @@ describe('Tutorial screen', () => {
     expect(document.activeElement).toBe(screen.getByRole('link', { name: strings.tutorial.playRealGame }));
   });
 });
+
+describe('Tutorial coach layout', () => {
+  it('docks the coach bottom-right from sm up, under the HUD on phones', () => {
+    render(<Tutorial gameId="lily-leap" />);
+    const dock = screen.getByTestId('coach-dock').classList;
+    for (const c of ['top-[8.5rem]', 'sm:top-auto', 'sm:left-auto', 'right-3', 'sm:bottom-28', 'lg:bottom-6', 'lg:w-[22rem]']) {
+      expect(dock).toContain(c);
+    }
+    expect(dock).not.toContain('sm:right-auto');
+  });
+});
