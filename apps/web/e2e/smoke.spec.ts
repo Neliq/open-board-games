@@ -156,9 +156,14 @@ test('Cloudwrights: place the opening, roll, collect and offer the bot a trade',
   await expect(page.getByRole('status').filter({ hasText: 'Place a camp' })).toBeVisible({ timeout: 20_000 });
 
   for (const [i, [x, y]] of CLOUDWRIGHTS_OPENING.entries()) {
+    const bridgePrompt = page.getByRole('status').filter({ hasText: 'Now its bridge' });
     if (i % 2 === 0) await expect(page.getByRole('status').filter({ hasText: 'Place a camp' })).toBeVisible({ timeout: 20_000 });
-    else await expect(page.getByRole('status').filter({ hasText: 'Now its bridge' })).toBeVisible();
-    await page.mouse.click(x, y);
+    // On a slow GPU the click can land before the new markers are drawn and pickable; retry until it takes.
+    await expect(async () => {
+      await page.mouse.click(x, y);
+      if (i % 2 === 0) await expect(bridgePrompt).toBeVisible({ timeout: 1000 });
+      else await expect(bridgePrompt).toBeHidden({ timeout: 1000 });
+    }).toPass({ timeout: 20_000 });
   }
 
   // The bot takes its turn and may offer us a trade; decline until it is our roll.
