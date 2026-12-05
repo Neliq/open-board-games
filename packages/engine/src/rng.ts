@@ -10,6 +10,17 @@ export interface Rng {
   shuffle<T>(items: readonly T[]): T[];
 }
 
+/** Pure hash of (seed, cursor) with a murmur3-style finalizer, so adjacent seeds are independent. */
+function mix(seed: number, cursor: number): number {
+  let h = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(cursor + 1, 0xc2b2ae35);
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return h | 0;
+}
+
 function mulberry32(a: number): number {
   let t = (a + 0x6d2b79f5) | 0;
   t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -24,7 +35,7 @@ export function createRng(state: RngState): Rng {
       throw new EngineError(`Invalid RNG range: [${min}, ${max}]`);
     }
     if (state.kind === 'seeded') {
-      const r = mulberry32(state.seed + state.cursor);
+      const r = mulberry32(mix(state.seed, state.cursor));
       state.cursor++;
       return min + Math.floor(r * (max - min + 1));
     }

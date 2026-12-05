@@ -17,6 +17,13 @@ describe('seeded rng', () => {
     const ys = Array.from({ length: 20 }, () => b.int(1, 1000));
     expect(xs).not.toEqual(ys);
   });
+  it('adjacent seeds are not shifted copies of each other', () => {
+    const a = createRng({ kind: 'seeded', seed: 1, cursor: 0 });
+    const b = createRng({ kind: 'seeded', seed: 2, cursor: 0 });
+    const s1 = Array.from({ length: 21 }, () => a.int(0, 1_000_000));
+    const s2 = Array.from({ length: 20 }, () => b.int(0, 1_000_000));
+    expect(s2).not.toEqual(s1.slice(1, 21));
+  });
   it('cursor increments per draw and resume from state matches', () => {
     const s: RngState = { kind: 'seeded', seed: 7, cursor: 0 };
     const r = createRng(s);
@@ -58,6 +65,7 @@ describe('forced rng', () => {
     const items = ['a', 'b', 'c', 'd'];
     const out = createRng({ kind: 'forced', values: [0, 0, 0], cursor: 0 }).shuffle(items);
     const out2 = createRng({ kind: 'forced', values: [0, 0, 0], cursor: 0 }).shuffle(items);
+    expect(out).toEqual(['b', 'c', 'd', 'a']);
     expect(out).toEqual(out2);
     expect([...out].sort()).toEqual(items);
     expect(items).toEqual(['a', 'b', 'c', 'd']);
