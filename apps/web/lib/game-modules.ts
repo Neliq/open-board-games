@@ -4,6 +4,8 @@ import type { CameraPreset, GameViewProps, TableLighting } from '@obg/renderer';
 import { chooseBotMove as chooseGemGuildBotMove, gemGuild, gemGuildManifest, gemGuildScenarios } from '@obg/gem-guild';
 import { GEM_GUILD_STAGE, GemGuildOverlay, GemGuildReveal, GemGuildScene, GemGuildTable } from '@obg/gem-guild/view';
 import { chooseBotMove, lilyLeap, lilyLeapManifest, lilyLeapScenarios, lilyLeapTutorial } from '@obg/lily-leap';
+import { chooseBotMove as chooseTesseraBotMove, tessera, tesseraManifest, tesseraScenarios } from '@obg/tessera';
+import { TESSERA_STAGE, TesseraOverlay, TesseraReveal, TesseraScene, TesseraTable } from '@obg/tessera/view';
 import { LILY_LEAP_STAGE, LilyLeapOverlay, LilyLeapReveal, LilyLeapScene, LilyLeapTable, SecretCard } from '@obg/lily-leap/view';
 
 /** What the web app needs from a game to host it: engine definition, bot and 3D views. */
@@ -61,5 +63,16 @@ export const GAMES: Record<string, WebGameModule<any>> = {
     scenarios: gemGuildScenarios,
     Overlay: GemGuildOverlay,
     Reveal: GemGuildReveal,
+  },
+  [tesseraManifest.id]: {
+    manifest: tesseraManifest,
+    def: tessera,
+    bot: chooseTesseraBotMove,
+    Table: TesseraTable,
+    Scene: TesseraScene,
+    stage: TESSERA_STAGE,
+    scenarios: tesseraScenarios,
+    Overlay: TesseraOverlay,
+    Reveal: TesseraReveal,
   },
 };

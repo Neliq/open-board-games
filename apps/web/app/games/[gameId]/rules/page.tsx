@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { RuleBookView } from '@obg/rules/view';
 import { ClientDiagram } from '../../../../components/ClientDiagram';
 import { ClientDiagramHost } from '../../../../components/ClientDiagramHost';
-import { CATALOG, findManifest, findRuleBook } from '../../../../lib/games';
+import { CATALOG, findManifest, findRuleBook, hasTutorial } from '../../../../lib/games';
 import { strings } from '../../../../lib/strings.en';
 
 export const dynamicParams = false;
@@ -34,9 +34,11 @@ export default async function RulesPage(props: PageProps<'/games/[gameId]/rules'
           <Link href={`/play/local/${manifest.id}`} className="underline underline-offset-4">
             {strings.play}
           </Link>
-          <Link href={`/learn/${manifest.id}`} className="underline underline-offset-4">
-            {strings.learn}
-          </Link>
+          {hasTutorial(manifest.id) && (
+            <Link href={`/learn/${manifest.id}`} className="underline underline-offset-4">
+              {strings.learn}
+            </Link>
+          )}
         </nav>
         <RuleBookView book={book} renderDiagram={(d) => <ClientDiagram gameId={manifest.id} diagram={d} />} />
       </main>

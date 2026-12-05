@@ -11,12 +11,14 @@ describe('game registry', () => {
   it('finds manifests by id', () => {
     expect(findManifest('lily-leap')?.name).toBe('Lily Leap');
     expect(findManifest('gem-guild')?.name).toBe('Gem Guild');
+    expect(findManifest('tessera')?.name).toBe('Tessera');
     expect(findManifest('nope')).toBeUndefined();
   });
 
   it('finds rulebooks by id', () => {
     expect(findRuleBook('lily-leap')?.sections.length).toBe(6);
     expect(findRuleBook('gem-guild')?.sections.length).toBe(6);
+    expect(findRuleBook('tessera')?.sections.length).toBe(6);
     expect(findRuleBook('nope')).toBeUndefined();
   });
 });
