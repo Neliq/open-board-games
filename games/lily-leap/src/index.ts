@@ -6,3 +6,4 @@ export * from './movement';
 export * from './definition';
 export { ownerOf } from './winning';
 export * from './bot';
+export * from './manifest';

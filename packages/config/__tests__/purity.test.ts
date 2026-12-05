@@ -12,6 +12,7 @@ const PURE_FILES = [
   'packages/engine/src/x.ts',
   'packages/components/src/x.ts',
   'games/lily-leap/src/x.ts',
+  'packages/client/src/x.ts',
 ];
 
 const FORBIDDEN = [
@@ -49,5 +50,20 @@ describe('purity lint', () => {
 
   it.each(FORBIDDEN)('allows %s outside pure packages', async (spec) => {
     expect(await lint(spec, 'apps/web/x.ts')).toHaveLength(0);
+  });
+
+  describe('view code', () => {
+    it.each([
+      'packages/components/src/dice/view.tsx',
+      'games/lily-leap/view/x.tsx',
+      'packages/renderer/src/x.tsx',
+    ])('allows react and three in %s', async (file) => {
+      expect(await lint('react', file)).toHaveLength(0);
+      expect(await lint('three', file)).toHaveLength(0);
+    });
+
+    it('still keeps components .ts files pure', async () => {
+      expect(await lint('three', 'packages/components/src/dice/faces.ts')).toHaveLength(1);
+    });
   });
 });

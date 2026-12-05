@@ -59,6 +59,16 @@ export interface GameDefinition<G, M extends Record<string, unknown>> {
   playerView?(s: GameState<G>, viewer: PlayerId | 'spectator'): GameState<G>;
 }
 
+/** Static catalogue entry describing a game; pure data, usable by generic UI. */
+export interface GameManifest {
+  id: string;
+  name: string;
+  tagline: string;
+  players: { min: number; max: number };
+  minutes: number;
+  accent: string;
+}
+
 export function defineGame<G, M extends Record<string, unknown>>(
   d: GameDefinition<G, M>,
 ): GameDefinition<G, M> {

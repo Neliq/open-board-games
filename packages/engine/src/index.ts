@@ -23,6 +23,7 @@ export type {
   Ctx,
   GameDefinition,
   GameEvent,
+  GameManifest,
   GameOver,
   GameState,
   MoveApi,
