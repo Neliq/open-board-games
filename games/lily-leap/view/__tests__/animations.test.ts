@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DURATIONS, planAnimations } from '../animations';
+import { DURATIONS, planAnimations, reducedDurations } from '../animations';
 import { scenario, take } from './fixtures';
 
 const hop = (frogs: string[], from: string, to: string, baseIndex: number) => ({
@@ -91,5 +91,35 @@ describe('planAnimations', () => {
 
   it('ignores unknown events', () => {
     expect(planAnimations(scenario(), [{ type: 'RolesRevealed', roles: {} }, { type: 'Nope' }])).toEqual([]);
+  });
+});
+
+/** Today's step budget (Plan 3); Plan 4 may grow each step by at most 20 %. */
+const TODAY = { dieLift: 0.35, hop: 0.32, sink: 0.7, wash: 0.5, reroll: 0.8, celebrate: 1.6 };
+const STEPS = ['dieLift', 'hop', 'sink', 'wash', 'reroll'] as const;
+
+describe('DURATIONS', () => {
+  it.each(STEPS)('%s grows by at most 20 %% over today', (k) => {
+    expect(DURATIONS[k]).toBeLessThanOrEqual(TODAY[k] * 1.2 + 1e-9);
+  });
+
+  it('lets the celebration run up to 3 s', () => {
+    expect(DURATIONS.celebrate).toBeLessThanOrEqual(3);
+  });
+
+  it('[RF4] reduced motion never runs longer than today', () => {
+    const r = reducedDurations();
+    for (const k of Object.keys(TODAY) as (keyof typeof TODAY)[]) {
+      expect(r[k], k).toBeLessThanOrEqual(TODAY[k]);
+      expect(r[k], k).toBeLessThanOrEqual(DURATIONS[k]);
+    }
+    expect(r.celebrate).toBeLessThanOrEqual(1.6);
+  });
+
+  it('plans with the given durations (reduced motion)', () => {
+    const before = scenario({ pads: { d3: ['green'] }, dice: { green: 1 } });
+    const r = reducedDurations();
+    const plans = planAnimations(before, take(before, 'green', ['lotus']), r);
+    expect(plans.map((p) => p.duration)).toEqual([r.dieLift, r.hop, r.celebrate]);
   });
 });
