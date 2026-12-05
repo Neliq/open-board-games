@@ -5,6 +5,10 @@ import { arrange, lilyLeapScenarios, type LilyLeapScenarioId } from '../scenario
 import type { LilyLeapG } from '../state';
 
 const run = (id: LilyLeapScenarioId) => runScript(lilyLeap, lilyLeapScenarios[id]);
+const finalStack = (id: LilyLeapScenarioId, zone: string): string[] => {
+  const steps = run(id);
+  return entitiesIn(steps[steps.length - 1]!.state.table, zone).map((e) => e.id);
+};
 const evts = (id: LilyLeapScenarioId): GameEvent[] => run(id).flatMap((s) => s.events);
 
 describe('lily leap scenarios', () => {
@@ -25,6 +29,22 @@ describe('lily leap scenarios', () => {
       evts('carry-stack').some((e) => e.type === 'GroupMoved' && (e.frogs as string[]).length >= 2),
     ).toBe(true);
   });
+  it('carry-stack leaves the frog below behind and lands on top of the waiting frog', () => {
+    expect(finalStack('carry-stack', 'pad:a1')).toEqual(['frog:yellow']);
+    expect(finalStack('carry-stack', 'pad:a3')).toEqual(['frog:green', 'frog:red', 'frog:blue']);
+    // passes over cracked a2 without landing on it
+    expect(evts('carry-stack').map((e) => e.type)).not.toContain('PadSank');
+  });
+  it('first-hop ends with blue alone on a1', () => {
+    expect(finalStack('first-hop', 'pad:a1')).toEqual(['frog:blue']);
+    expect(finalStack('first-hop', 'bank')).toHaveLength(4);
+  });
+  it('fork ends on x2', () => expect(finalStack('fork', 'pad:x2')).toEqual(['frog:green']));
+  it('reach-lotus ends with green on the lotus and p0 winning', () => {
+    expect(finalStack('reach-lotus', 'pad:lotus')).toEqual(['frog:green']);
+    const steps = run('reach-lotus');
+    expect(steps[steps.length - 1]!.state.ctx.gameover?.winners).toEqual(['p0']);
+  });
   it('fork takes the upper channel', () => {
     expect(
       evts('fork').some((e) => e.type === 'GroupMoved' && (e.path as string[]).includes('x1')),
@@ -35,8 +55,24 @@ describe('lily leap scenarios', () => {
       expect.arrayContaining(['PadSank', 'StackWashedBack']),
     );
   });
+  it('crack-sink ends with both frogs washed back onto a1, a2 sunk', () => {
+    expect(finalStack('crack-sink', 'pad:a1')).toEqual(['frog:blue', 'frog:green']);
+    expect(finalStack('crack-sink', 'pad:a2')).toEqual([]);
+    const steps = run('crack-sink');
+    expect(steps[steps.length - 1]!.state.g.sunk).toEqual(['a2']);
+  });
   it('back-die takes a ↩', () => {
     expect(evts('back-die')).toContainEqual(expect.objectContaining({ type: 'DieTaken', value: -1 }));
+  });
+  it('back-die returns the frog and its rider from the first pad to the bank', () => {
+    expect(finalStack('back-die', 'pad:a1')).toEqual([]);
+    expect([...finalStack('back-die', 'bank')].sort()).toEqual(
+      ['frog:blue', 'frog:green', 'frog:purple', 'frog:red', 'frog:yellow'].sort(),
+    );
+    expect(evts('back-die').find((e) => e.type === 'GroupMoved')).toMatchObject({
+      from: 'a1',
+      frogs: ['frog:blue', 'frog:yellow'],
+    });
   });
   it('reach-lotus wins', () => {
     expect(evts('reach-lotus').some((e) => e.type === 'GameWon')).toBe(true);

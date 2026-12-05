@@ -100,10 +100,11 @@ export const lilyLeapScenarios: Record<LilyLeapScenarioId, Scenario<LilyLeapG>> 
   setup: sc('setup', { dice: { green: 1, blue: 2, yellow: 3, red: 1, purple: -1 } }),
   // Blue die shows 1: the blue frog hops from the bank onto the first pad.
   'first-hop': sc('first-hop', { dice: { blue: 1 } }, [take('p0', 'blue', ['a1'])]),
-  // Red (under blue) on a1 takes a 2: the whole stack hops to a3.
+  // Red (with blue riding on top) takes a 2 from a1: yellow, beneath red, stays behind, and the
+  // pair lands on top of green, already waiting on a3. The path crosses cracked a2 without landing.
   'carry-stack': sc(
     'carry-stack',
-    { stacks: { a1: ['red', 'blue'] }, dice: { red: 2 } },
+    { stacks: { a1: ['yellow', 'red', 'blue'], a3: ['green'] }, dice: { red: 2 } },
     [take('p0', 'red', ['a2', 'a3'])],
   ),
   // Green on the fork pad a3 takes a 2 and chooses the upper channel (x1, x2).
@@ -117,9 +118,10 @@ export const lilyLeapScenarios: Record<LilyLeapScenarioId, Scenario<LilyLeapG>> 
     { stacks: { a1: ['green'], a2: ['blue'] }, landings: { a2: 1 }, dice: { green: 1 } },
     [take('p0', 'green', ['a2'])],
   ),
-  // Blue on a2 takes the back die and slides back one pad to a1.
-  'back-die': sc('back-die', { stacks: { a2: ['blue'] }, dice: { blue: -1 } }, [
-    take('p0', 'blue', ['a1']),
+  // Blue (with yellow riding on top) is on the first pad and takes the back die: both hop back to
+  // the bank, where they un-stack.
+  'back-die': sc('back-die', { stacks: { a1: ['blue', 'yellow'] }, dice: { blue: -1 } }, [
+    take('p0', 'blue', ['bank']),
   ]),
   // Green (p0's secret frog) is on d3; a 1 reaches the Lotus and the mover wins.
   'reach-lotus': sc('reach-lotus', { stacks: { d3: ['green'] }, dice: { green: 1 } }, [
