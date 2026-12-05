@@ -207,6 +207,12 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(vite@8.4.1)
 
+  packages/components:
+    dependencies:
+      '@obg/engine':
+        specifier: workspace:*
+        version: link:../engine
+
   packages/config: {}
 
   packages/engine:
