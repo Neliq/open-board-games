@@ -271,9 +271,36 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@obg/renderer':
+        specifier: workspace:*
+        version: link:../../packages/renderer
+      '@react-three/drei':
+        specifier: ^10.7.0
+        version: 10.7.9(@react-three/fiber@9.8.2(@types/react@19.3.3)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(@types/react@19.3.3)(@types/three@0.187.0)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
+      '@react-three/fiber':
+        specifier: ^9.8.0
+        version: 9.8.2(@types/react@19.3.3)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
+      '@react-three/test-renderer':
+        specifier: ^9.1.1
+        version: 9.1.1(@react-three/fiber@9.8.2(@types/react@19.3.3)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(react@19.3.1)(three@0.187.0)
+      '@types/react':
+        specifier: ^19.3.3
+        version: 19.3.3
+      '@types/three':
+        specifier: ^0.187.0
+        version: 0.187.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      three:
+        specifier: ^0.187.0
+        version: 0.187.0
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
 
   packages/client:
     dependencies:
