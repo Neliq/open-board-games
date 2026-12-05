@@ -12,7 +12,11 @@ export const lilyLeap: GameDefinition<LilyLeapG, { takeDie: TakeDiePayload }> = 
   id: 'lily-leap',
   players: { min: 2, max: 5 },
   setup: setupLilyLeap,
-  playerView: (s, viewer) => redactForViewer(s, viewer),
+  // Once the game is over all colors are revealed (spec §4); the rng is still never exposed.
+  playerView: (s, viewer) =>
+    s.ctx.gameover
+      ? { ...s, ctx: { ...s.ctx, rng: { kind: 'redacted' } } }
+      : redactForViewer(s, viewer),
   moves: {
     takeDie: {
       payload: z.object({ color: z.enum(FROG_COLORS), path: z.array(z.string()) }),
