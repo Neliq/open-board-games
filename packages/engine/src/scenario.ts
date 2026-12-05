@@ -9,6 +9,8 @@ export interface Scenario<G> {
   players: PlayerId[];
   /** default 0 */
   seed?: number;
+  /** Map id passed to createMatch; default the game's first map. */
+  map?: string;
   /** Runs after def.setup, before forcing. */
   setup?(draft: GameState<G>): void;
   /** If present, ctx.rng becomes forced after setup. */
@@ -20,7 +22,7 @@ export interface Scenario<G> {
 type AnyDef<G> = GameDefinition<G, any>;
 
 export function createScenarioMatch<G>(def: AnyDef<G>, sc: Scenario<G>): GameState<G> {
-  const base = createMatch(def, { players: sc.players, seed: sc.seed ?? 0 });
+  const base = createMatch(def, { players: sc.players, seed: sc.seed ?? 0, map: sc.map });
   return produce(base, (draft) => {
     sc.setup?.(draft as GameState<G>);
     if (sc.forcedRolls) {

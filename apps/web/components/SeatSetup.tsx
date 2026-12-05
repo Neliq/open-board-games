@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState, type FormEvent } from 'react';
-import type { Seat, SeatKind } from '@obg/engine';
+import type { GameMap, Seat, SeatKind } from '@obg/engine';
 import { Button } from '@obg/ui/components/button';
 import { Input } from '@obg/ui/components/input';
 import { Label } from '@obg/ui/components/label';
@@ -11,11 +11,19 @@ import { strings } from '../lib/strings.en';
 const SELECT_CLASS =
   'h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30 [&>option]:bg-popover [&>option]:text-popover-foreground';
 
-/** Seat count, names and human/bot per seat; Start is enabled only for a valid table. */
-export function SeatSetup(p: { players: { min: number; max: number }; onStart(seats: Seat[]): void }) {
+/**
+ * Map (when the game offers several), seat count, names and human/bot per seat; Start is enabled
+ * only for a valid table. `map` is undefined when the game has no maps.
+ */
+export function SeatSetup(p: {
+  players: { min: number; max: number };
+  maps?: readonly GameMap[];
+  onStart(seats: Seat[], map?: string): void;
+}) {
   const { min, max } = p.players;
   const id = useId();
   const [seats, setSeats] = useState<SeatConfig[]>(() => defaultSeats(min));
+  const [map, setMap] = useState(p.maps?.[0]?.id);
   const result = validateSeats(seats, p.players);
 
   const setCount = (n: number) =>
@@ -24,11 +32,23 @@ export function SeatSetup(p: { players: { min: number; max: number }; onStart(se
     setSeats((cur) => cur.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (result.ok) p.onStart(result.seats);
+    if (result.ok) p.onStart(result.seats, map);
   };
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
+      {p.maps && p.maps.length > 1 && (
+        <div className="flex items-center gap-3">
+          <Label htmlFor={`${id}-map`}>{strings.setup.map}</Label>
+          <select id={`${id}-map`} className={SELECT_CLASS} value={map} onChange={(e) => setMap(e.target.value)}>
+            {p.maps.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div className="flex items-center gap-3">
         <Label htmlFor={`${id}-count`}>{strings.setup.count}</Label>
         <select

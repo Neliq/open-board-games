@@ -3,7 +3,7 @@ import type { GameEvent, GameState, Rng } from '@obg/engine';
 import { rollDice } from '@obg/components/dice';
 import { moveGroup } from '@obg/components/stack';
 import { backTarget, type NodeId } from '@obg/components/boards/graph';
-import { BOARD, CRACKED } from './board';
+import { boardOf, isCracked } from './board';
 import { FROG_COLORS, REROLL_WHEN_POOL_SIZE, SINK_ON_LANDING, ids, type FrogColor } from './constants';
 import type { LilyLeapG } from './state';
 
@@ -13,13 +13,14 @@ export function resolveLanding(
   emit: (e: GameEvent) => void,
 ): void {
   const g = draft.g;
+  const board = boardOf(draft);
   const count = (g.landings[node] ?? 0) + 1;
   g.landings[node] = count;
-  if (!CRACKED.has(node) || count < SINK_ON_LANDING || g.sunk.includes(node)) return;
+  if (!isCracked(board, node) || count < SINK_ON_LANDING || g.sunk.includes(node)) return;
 
   g.sunk.push(node);
   const sunk = new Set(g.sunk);
-  const to = backTarget(BOARD, node, (n) => sunk.has(n));
+  const to = backTarget(board, node, (n) => sunk.has(n));
   const frogs = [...(draft.table.zones[ids.pad(node)]?.entities ?? [])];
   moveGroup(draft.table, frogs, ids.pad(to));
   emit({ type: 'PadSank', node });

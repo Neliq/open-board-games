@@ -44,3 +44,4 @@ pnpm-debug.log*
 # local worktrees & agent scratch
 .claude/worktrees/
 .superpowers/
+.codegraph/

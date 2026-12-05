@@ -50,14 +50,17 @@ export function createLocalMatch<G>(o: {
   def: GameDefinition<G, any>;
   seats: Seat[];
   seed: number;
+  /** Map id for every createMatch (initial, reset, restart); default the game's first map. */
+  map?: string;
   bot?: BotFn<G>;
   animate?: boolean;
-  /** Start state; replaces createMatch(def, {players, seed}). */
+  /** Start state; replaces createMatch(def, {players, seed, map}). */
   initial?: GameState<G>;
 }): LocalMatch<G> {
   const { def, seats, bot } = o;
   const animate = o.animate ?? true;
   const players = seats.map((s) => s.id);
+  const start = (seed: number) => createMatch(def, { players, seed, map: o.map });
   const seatOf = (p: PlayerId) => seats.find((s) => s.id === p);
 
   let lastHuman: PlayerId | null = null;
@@ -76,7 +79,7 @@ export function createLocalMatch<G>(o: {
     return { viewer: cur, handoff: null };
   }
 
-  const initial = o.initial ?? createMatch(def, { players, seed: o.seed });
+  const initial = o.initial ?? start(o.seed);
   const store = createStore<LocalMatchState<G>>(() => ({
     state: initial,
     pending: null,
@@ -138,13 +141,13 @@ export function createLocalMatch<G>(o: {
     reset() {
       lastHuman = null;
       botRng = { kind: 'seeded', seed: o.seed ^ 0x5eed, cursor: 0 };
-      const start = o.initial ?? createMatch(def, { players, seed: o.seed });
-      store.setState({ state: start, pending: null, lastError: null, ...turnInfo(start) });
+      const first = o.initial ?? start(o.seed);
+      store.setState({ state: first, pending: null, lastError: null, ...turnInfo(first) });
     },
     restart(seed) {
       lastHuman = null;
       botRng = { kind: 'seeded', seed: seed ^ 0x5eed, cursor: 0 };
-      const next = createMatch(def, { players, seed });
+      const next = start(seed);
       store.setState({ state: next, pending: null, lastError: null, ...turnInfo(next) });
     },
   };

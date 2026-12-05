@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyMove, createMatch, createRng, enumerateLegal, type GameState } from '@obg/engine';
 import { lilyLeap } from '../definition';
+import { LILY_LEAP_MAPS } from '../board';
 import { chooseBotMove } from '../bot';
 import type { LilyLeapG } from '../state';
 
@@ -28,10 +29,10 @@ describe('lily leap bot', () => {
     expect(a).toEqual(b);
   });
 
-  it('finishes full bot games within 200 turns for seeds 1..50', () => {
+  it.each(LILY_LEAP_MAPS.map((m) => m.id))('finishes full bot games on %s within 200 turns for seeds 1..50', (map) => {
     for (let seed = 1; seed <= 50; seed++) {
       const n = 2 + ((seed - 1) % 4);
-      let s: GameState<LilyLeapG> = createMatch(lilyLeap, { players: names(n), seed });
+      let s: GameState<LilyLeapG> = createMatch(lilyLeap, { players: names(n), seed, map });
       const rng = botRng(1_000_000 + seed);
       while (!s.ctx.gameover && s.ctx.turn < 200) {
         const p = s.ctx.currentPlayer;

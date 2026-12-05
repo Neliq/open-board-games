@@ -1,4 +1,5 @@
 import type { GameManifest } from '@obg/engine';
+import { LILY_LEAP_MAPS } from './board';
 
 export const lilyLeapManifest: GameManifest = {
   id: 'lily-leap',
@@ -7,4 +8,5 @@ export const lilyLeapManifest: GameManifest = {
   players: { min: 2, max: 5 },
   minutes: 15,
   accent: '#3f9d5a',
+  maps: LILY_LEAP_MAPS,
 };

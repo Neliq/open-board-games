@@ -10,7 +10,7 @@ import {
 import type { DieProps } from '@obg/components/dice';
 import type { NodeId } from '@obg/components/boards/graph';
 import { DIE_FACES, FROG_COLORS, ids, type FrogColor } from '../constants';
-import { BOARD } from '../board';
+import { BOARDS } from '../board';
 import type { LilyLeapG } from '../state';
 import { lilyLeap } from '../definition';
 import { frogNode, legalPaths } from '../movement';
@@ -68,7 +68,7 @@ describe('lily leap setup', () => {
     );
     expect(entitiesIn(s.table, ids.POOL)).toHaveLength(5);
     expect(entitiesIn(s.table, ids.USED)).toHaveLength(0);
-    for (const n of Object.keys(BOARD.nodes)) {
+    for (const n of Object.keys(BOARDS.river.nodes)) {
       if (n === 'bank') continue;
       expect(s.table.zones[ids.pad(n)]).toMatchObject({ ordered: true, visibility: 'public' });
     }

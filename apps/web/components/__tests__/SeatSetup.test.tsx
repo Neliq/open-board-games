@@ -39,6 +39,39 @@ describe('SeatSetup', () => {
       { id: 'p1', name: 'Ana', kind: 'human' },
       { id: 'p2', name: 'Player 2', kind: 'bot' },
       { id: 'p3', name: 'Player 3', kind: 'bot' },
-    ]);
+    ], undefined);
+  });
+});
+
+describe('SeatSetup maps', () => {
+  const maps = [
+    { id: 'pond', name: 'Pond' },
+    { id: 'sakura', name: 'Sakura' },
+  ];
+  const mapSelect = () => screen.queryByRole('combobox', { name: 'Map' }) as HTMLSelectElement | null;
+
+  it('offers a Map select defaulting to the first map and passes the chosen id to onStart', () => {
+    const onStart = vi.fn();
+    render(<SeatSetup players={players} maps={maps} onStart={onStart} />);
+    expect(mapSelect()!.value).toBe('pond');
+    fireEvent.change(mapSelect()!, { target: { value: 'sakura' } });
+    fireEvent.click(start());
+    expect(onStart.mock.calls[0]![1]).toBe('sakura');
+  });
+
+  it('hides the select with one map and still reports it', () => {
+    const onStart = vi.fn();
+    render(<SeatSetup players={players} maps={maps.slice(0, 1)} onStart={onStart} />);
+    expect(mapSelect()).toBeNull();
+    fireEvent.click(start());
+    expect(onStart.mock.calls[0]![1]).toBe('pond');
+  });
+
+  it('has no select and no map without maps', () => {
+    const onStart = vi.fn();
+    render(<SeatSetup players={players} onStart={onStart} />);
+    expect(mapSelect()).toBeNull();
+    fireEvent.click(start());
+    expect(onStart.mock.calls[0]![1]).toBeUndefined();
   });
 });

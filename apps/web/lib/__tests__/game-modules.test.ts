@@ -13,6 +13,9 @@ describe('GAMES diagram support [P3]', () => {
     expect(mod.Scene).toBeTypeOf('function');
     expect(mod.stage.camera.position).toHaveLength(3);
     expect(mod.stage.fitWidth).toBeGreaterThan(0);
+    expect(mod.stage.ground).toBe(false);
+    expect(mod.stage.background).toBeTypeOf('string');
+    expect(mod.stage.lighting?.key).toBe('#ffe7c2');
   });
 
   it('has every scenario id the rulebook references', () => {

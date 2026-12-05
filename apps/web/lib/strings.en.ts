@@ -17,6 +17,7 @@ export const strings = {
   setup: {
     title: (game: string) => `${game}: who is playing?`,
     count: 'Players',
+    map: 'Map',
     seatName: (i: number) => `Player ${i} name`,
     seatKind: (i: number) => `Player ${i} type`,
     human: 'Human',

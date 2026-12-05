@@ -20,7 +20,7 @@ const Match = dynamic(() => import('./Match'), {
   ),
 });
 
-type Phase = { kind: 'setup' } | { kind: 'playing'; seats: Seat[] };
+type Phase = { kind: 'setup' } | { kind: 'playing'; seats: Seat[]; map?: string };
 
 /** Hot-seat flow for one game: seat setup, then the match. */
 export function LocalGame(p: { manifest: GameManifest; seed: number }) {
@@ -29,7 +29,7 @@ export function LocalGame(p: { manifest: GameManifest; seed: number }) {
 
   if (phase.kind === 'playing') {
     return (
-      <Match gameId={manifest.id} seats={phase.seats} seed={p.seed} />
+      <Match gameId={manifest.id} seats={phase.seats} seed={p.seed} map={phase.map} />
     );
   }
 
@@ -47,7 +47,11 @@ export function LocalGame(p: { manifest: GameManifest; seed: number }) {
           <RulesButton gameId={manifest.id} />
         </CardHeader>
         <CardContent>
-          <SeatSetup players={manifest.players} onStart={(seats) => setPhase({ kind: 'playing', seats })} />
+          <SeatSetup
+            players={manifest.players}
+            maps={manifest.maps}
+            onStart={(seats, map) => setPhase({ kind: 'playing', seats, map })}
+          />
         </CardContent>
       </Card>
     </main>

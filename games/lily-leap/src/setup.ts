@@ -2,15 +2,16 @@ import { addEntity, addZone, createTable } from '@obg/engine';
 import type { PlayerId, Rng, Table } from '@obg/engine';
 import { rollDice } from '@obg/components/dice';
 import { assignRoles } from '@obg/components/hidden-role';
-import { BOARD } from './board';
+import { boardFor } from './board';
 import { DIE_FACES, FROG_COLORS, ids, type FrogColor } from './constants';
 import type { LilyLeapG } from './state';
 
-export function setupLilyLeap(a: { players: PlayerId[]; rng: Rng }): { table: Table; g: LilyLeapG } {
+export function setupLilyLeap(a: { players: PlayerId[]; rng: Rng; map?: string }): { table: Table; g: LilyLeapG } {
+  const board = boardFor(a.map);
   const t = createTable();
   addZone(t, { id: ids.BANK, ordered: false, visibility: 'public' });
-  for (const id of Object.keys(BOARD.nodes)) {
-    if (id === BOARD.start) continue;
+  for (const id of Object.keys(board.nodes)) {
+    if (id === board.start) continue;
     addZone(t, { id: ids.pad(id), ordered: true, visibility: 'public' });
   }
   addZone(t, { id: ids.POOL, ordered: false, visibility: 'public' });

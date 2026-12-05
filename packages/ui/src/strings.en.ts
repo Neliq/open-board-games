@@ -12,4 +12,6 @@ export const strings = {
   winnersLine: (names: string[]) => `${names.length === 1 ? 'Winner' : 'Winners'}: ${names.join(', ')}`,
   playAgain: 'Play again',
   home: 'Home',
+  quality: { auto: 'Graphics: Auto', high: 'Graphics: High', lite: 'Graphics: Lite' },
+  qualityHint: 'Lite turns off visual effects and thins the scenery for slower devices.',
 };

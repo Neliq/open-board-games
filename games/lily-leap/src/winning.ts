@@ -1,7 +1,7 @@
 import type { GameOver, GameState, PlayerId, Table } from '@obg/engine';
 import { distanceToGoal } from '@obg/components/boards/graph';
 import { heightOf } from '@obg/components/stack';
-import { BOARD } from './board';
+import { START, boardOf } from './board';
 import { FROG_COLORS, ids, type FrogColor } from './constants';
 import { frogNode } from './movement';
 import type { LilyLeapG } from './state';
@@ -41,14 +41,14 @@ export function decideWinners(s: GameState<LilyLeapG>, mover: FrogColor): GameOv
   });
   if (owned.length === 0) return { winners: [], reason: 'closest' };
 
-  const dist = owned.map((f) => distanceToGoal(BOARD, f.node, isSunk));
+  const dist = owned.map((f) => distanceToGoal(boardOf(s), f.node, isSunk));
   const min = Math.min(...dist);
   const cands = owned.filter((_, i) => dist[i] === min);
   const first = cands[0]!;
 
   if (cands.length === 1) return { winners: [first.owner], reason: 'closest' };
   if (cands.every((c) => c.node === first.node)) {
-    if (first.node === BOARD.start) return { winners: inOrder(cands.map((c) => c.owner)), reason: 'shared' };
+    if (first.node === START) return { winners: inOrder(cands.map((c) => c.owner)), reason: 'shared' };
     const top = cands.reduce((best, c) =>
       heightOf(t, ids.frog(c.color)) > heightOf(t, ids.frog(best.color)) ? c : best,
     );

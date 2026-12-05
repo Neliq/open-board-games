@@ -5,7 +5,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { Vector3 } from 'three';
 import { ease } from './animation/tween';
-import { cameraMoveKind, fitWidth as fit, presetValues, type AppliedCamera, type CameraPreset } from './camera';
+import { useActiveCameraOverride } from './CameraOverride';
+import { cameraMoveKind, fitWidth as fit, maxOrbitDistance, presetValues, type AppliedCamera, type CameraPreset } from './camera';
 
 const MOVE_SECONDS = 0.9;
 
@@ -22,7 +23,18 @@ interface Move {
  * changes ease. With `fitWidth`, the preset is first pulled back so that width fits the viewport
  * (re-fitted when the canvas is resized, unless the user has orbited since the last base change).
  */
-export function CameraRig({ preset, fitWidth, fov = 40 }: { preset: CameraPreset; fitWidth?: number; fov?: number }) {
+export function CameraRig({
+  preset: tablePreset,
+  fitWidth,
+  fov = 40,
+}: {
+  preset: CameraPreset;
+  fitWidth?: number;
+  fov?: number;
+}) {
+  // While a scene holds a camera override the rig follows it; clearing it eases back to the table preset.
+  const override = useActiveCameraOverride();
+  const preset = override ?? tablePreset;
   const camera = useThree((s) => s.camera);
   const aspect = useThree((s) => (s.size.height > 0 ? s.size.width / s.size.height : 1));
   const controls = useThree((s) => s.controls) as { target: Vector3; update(): void } | null;
@@ -31,7 +43,7 @@ export function CameraRig({ preset, fitWidth, fov = 40 }: { preset: CameraPreset
   const userOrbited = useRef(false);
   // Primitive deps: an inline-built but equal preset must not restart the move.
   const [bx, by, bz, btx, bty, btz] = presetValues(preset);
-  const [px, py, pz, tx, ty, tz] = presetValues(fitWidth === undefined ? preset : fit(preset, fitWidth, aspect, fov));
+  const [px, py, pz, tx, ty, tz] = presetValues(fitWidth === undefined || override ? preset : fit(preset, fitWidth, aspect, fov));
 
   useEffect(() => {
     const next: AppliedCamera = {
@@ -82,7 +94,7 @@ export function CameraRig({ preset, fitWidth, fov = 40 }: { preset: CameraPreset
       makeDefault
       enablePan={false}
       minDistance={6}
-      maxDistance={40}
+      maxDistance={maxOrbitDistance({ position: [px, py, pz], target: [tx, ty, tz] })}
       maxPolarAngle={Math.PI / 2 - 0.05}
       onStart={() => {
         userOrbited.current = true;

@@ -7,11 +7,13 @@ import { redactForViewer, type GameState, type PlayerId, type Seat } from '@obg/
 import { createTutorialRunner } from '@obg/tutorial';
 import { CoachBubble, useUiHighlight } from '@obg/tutorial/view';
 import { Button } from '@obg/ui/components/button';
+import { QualityToggle } from '@obg/ui/hud';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@obg/ui/components/card';
 import { Markdown } from '@obg/ui/markdown';
 import { GAMES } from '../lib/game-modules';
 import { canPeek } from '../lib/peek';
 import { markTutorialDone } from '../lib/progress';
+import { useQualitySetting } from '../lib/quality';
 import { strings } from '../lib/strings.en';
 import { useOpponentTurns } from '../lib/useOpponentTurns';
 import { RulesButton } from './RulesButton';
@@ -30,6 +32,7 @@ export default function Tutorial(p: { gameId: string }) {
   const tut = useStore(runner.store);
   const st = useStore(runner.match.store);
   useOpponentTurns(runner, tut, st.pending !== null);
+  const quality = useQualitySetting();
 
   const step = runner.step();
   const done = tut.phase === 'done';
@@ -83,6 +86,8 @@ export default function Tutorial(p: { gameId: string }) {
           onAnimationsDone={() => runner.onAnimationsDone(runAtRender)}
           {...(step?.camera ? { focus: step.camera } : {})}
           highlight={tableHighlight}
+          quality={quality.tier}
+          onQualityDecline={quality.demote}
         />
       </div>
       <div inert={done}>
@@ -93,8 +98,16 @@ export default function Tutorial(p: { gameId: string }) {
             {...(canPeek(seats, viewer, view.ctx.currentPlayer) ? { peekFor: runner.match.viewFor } : {})}
           />
         )}
+        <div className="absolute right-3 top-[4.25rem]">
+          <QualityToggle choice={quality.choice} onChange={quality.setChoice} />
+        </div>
         {step && !done && (
-          <div className="absolute left-3 right-3 top-[8.5rem] z-10 flex sm:bottom-28 sm:right-auto sm:top-auto">
+          // Phones: under the HUD. From sm up: bottom-right, clear of the dock, the tray, the selection
+          // hint and Peek at 768×1024 and 1280×800; on desktop low enough to keep the Lotus end visible.
+          <div
+            data-testid="coach-dock"
+            className="absolute left-3 right-3 top-[8.5rem] z-10 flex sm:bottom-28 sm:left-auto sm:top-auto sm:w-[18rem] lg:bottom-6 lg:w-[22rem]"
+          >
             <CoachBubble
               step={step}
               index={tut.stepIndex}
