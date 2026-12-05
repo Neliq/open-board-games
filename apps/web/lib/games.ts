@@ -1,15 +1,17 @@
 import type { GameManifest, RuleBook, Tutorial } from '@obg/engine';
+import { gemGuildManifest, gemGuildRules } from '@obg/gem-guild';
 import { lilyLeapManifest, lilyLeapRules, lilyLeapTutorial } from '@obg/lily-leap';
 
 /**
  * Server-safe catalog (manifests only). The playable client modules live in `./game-modules`,
  * which pulls in three.js and is loaded only in the browser.
  */
-export const CATALOG: GameManifest[] = [lilyLeapManifest];
+export const CATALOG: GameManifest[] = [lilyLeapManifest, gemGuildManifest];
 
 /** Server-safe rulebooks (pure data) by game id. */
 const RULEBOOKS: Record<string, RuleBook> = {
   [lilyLeapManifest.id]: lilyLeapRules,
+  [gemGuildManifest.id]: gemGuildRules,
 };
 
 /** Server-safe tutorials (pure data) by game id. */

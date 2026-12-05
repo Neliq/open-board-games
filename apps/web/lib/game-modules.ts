@@ -1,6 +1,8 @@
 import type { ComponentType } from 'react';
 import type { BotFn, GameDefinition, GameManifest, GameState, PlayerId, Scenario, Seat, Tutorial } from '@obg/engine';
 import type { CameraPreset, GameViewProps, TableLighting } from '@obg/renderer';
+import { chooseBotMove as chooseGemGuildBotMove, gemGuild, gemGuildManifest, gemGuildScenarios } from '@obg/gem-guild';
+import { GEM_GUILD_STAGE, GemGuildOverlay, GemGuildReveal, GemGuildScene, GemGuildTable } from '@obg/gem-guild/view';
 import { chooseBotMove, lilyLeap, lilyLeapManifest, lilyLeapScenarios, lilyLeapTutorial } from '@obg/lily-leap';
 import { LILY_LEAP_STAGE, LilyLeapOverlay, LilyLeapReveal, LilyLeapScene, LilyLeapTable, SecretCard } from '@obg/lily-leap/view';
 
@@ -48,5 +50,16 @@ export const GAMES: Record<string, WebGameModule<any>> = {
     Overlay: LilyLeapOverlay,
     Secret: SecretCard,
     Reveal: LilyLeapReveal,
+  },
+  [gemGuildManifest.id]: {
+    manifest: gemGuildManifest,
+    def: gemGuild,
+    bot: chooseGemGuildBotMove,
+    Table: GemGuildTable,
+    Scene: GemGuildScene,
+    stage: GEM_GUILD_STAGE,
+    scenarios: gemGuildScenarios,
+    Overlay: GemGuildOverlay,
+    Reveal: GemGuildReveal,
   },
 };
