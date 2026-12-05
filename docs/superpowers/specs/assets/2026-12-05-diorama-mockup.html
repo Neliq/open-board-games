@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Lily Leap — diorama directions</title>
+<style>
+  body { margin: 0; background: #0d1f22; color: #e8f1ee; font-family: system-ui, sans-serif; }
+  header { padding: 20px 28px 4px; }
+  h2 { margin: 0 0 6px; font-size: 22px; }
+  .subtitle { margin: 0; color: #9db8b2; font-size: 14px; }
+  .options { display: flex; flex-direction: column; gap: 18px; padding: 18px 28px 40px; }
+  .option { background: #13292c; border: 2px solid #23413f; border-radius: 14px; overflow: hidden; cursor: pointer; }
+  .option.selected { border-color: #5cd6b0; box-shadow: 0 0 0 3px #5cd6b033; }
+  .option canvas { display: block; width: 100%; height: 420px; }
+  .content { padding: 12px 18px 16px; display: flex; gap: 14px; align-items: baseline; }
+  .letter { font-weight: 700; font-size: 20px; color: #5cd6b0; }
+  .content h3 { margin: 0 0 4px; font-size: 17px; }
+  .content p { margin: 0; color: #a9c2bc; font-size: 14px; line-height: 1.45; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js" } }</script>
+</head>
+<body>
+<header>
+  <h2>Which pad style should the island use?</h2>
+  <p class="subtitle">Same board, same island, same props — only the pads change. Rough mockups (no post-processing yet); they slowly sway. Click one to select.</p>
+</header>
+<div class="options">
+  <div class="option" data-choice="hex" onclick="toggleSelect(this)">
+    <canvas data-variant="hex"></canvas>
+    <div class="content"><div class="letter">A</div><div>
+      <h3>Chunky hex tiles</h3>
+      <p>Closest to your reference: thick grassy hex tiles with dark rims standing in the river. Very readable grid, very "board game". Least like real lily pads.</p>
+    </div></div>
+  </div>
+  <div class="option" data-choice="lily" onclick="toggleSelect(this)">
+    <canvas data-variant="lily"></canvas>
+    <div class="content"><div class="letter">B</div><div>
+      <h3>Real lily pads</h3>
+      <p>Round notched pads floating on the water, with veins and the odd flower. Most charming and on-theme; the hex layout is softer to read (forks still clear from the pad spacing).</p>
+    </div></div>
+  </div>
+  <div class="option" data-choice="stone" onclick="toggleSelect(this)">
+    <canvas data-variant="stone"></canvas>
+    <div class="content"><div class="letter">C</div><div>
+      <h3>Lily pads on hex stepping stones</h3>
+      <p>A lily pad resting on a low mossy hex stone. Keeps the crisp hex grid of A and the charm of B; a little busier.</p>
+    </div></div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+const SQ3 = Math.sqrt(3);
+const HEX = { bank:[0,0], a1:[1,0], a2:[2,0], a3:[3,0], x1:[4,-1], x2:[5,-1], x3:[6,-1], y1:[3,1], y2:[4,1], y3:[5,1], y4:[6,1],
+  c1:[6,0], c2:[7,0], u1:[8,-1], u2:[9,-1], v1:[7,1], v2:[8,1], v3:[9,1], d1:[9,0], d2:[10,0], d3:[11,0], lotus:[12,0] };
+const CRACKED = new Set(['a2','y3','u1','d2']);
+const pos = (id) => { const [q, r] = HEX[id]; return [SQ3 * (q + r / 2), 1.5 * r]; };
+const FROG = { green:'#5cbf62', blue:'#4f8fe3', yellow:'#f2cb4c', red:'#e2584f', purple:'#9a6fd8' };
+const DIE = { green:'#3f9d48', blue:'#356fc4', yellow:'#c99a17', red:'#c23f37', purple:'#7a4fbb' };
+
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, flatShading: true, ...o });
+
+function blob(rx, rz, cx, cz, jitter, n = 40) {
+  const s = new THREE.Shape();
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const k = 1 + (i === n ? 0 : (rnd() - 0.5) * jitter);
+    const x = cx + Math.cos(a) * rx * k, z = cz + Math.sin(a) * rz * k;
+    i === 0 ? s.moveTo(x, z) : s.lineTo(x, z);
+  }
+  return s;
+}
+function roundRect(x0, z0, x1, z1, r) {
+  const p = new THREE.Path();
+  p.moveTo(x0 + r, z0); p.lineTo(x1 - r, z0); p.quadraticCurveTo(x1, z0, x1, z0 + r);
+  p.lineTo(x1, z1 - r); p.quadraticCurveTo(x1, z1, x1 - r, z1); p.lineTo(x0 + r, z1);
+  p.quadraticCurveTo(x0, z1, x0, z1 - r); p.lineTo(x0, z0 + r); p.quadraticCurveTo(x0, z0, x0 + r, z0);
+  return p;
+}
+// extrude a shape (in x/z) between y0 and y1
+function slab(shape, y0, y1, mats, bevel = 0.12) {
+  const g = new THREE.ExtrudeGeometry(shape, { depth: y1 - y0, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1, curveSegments: 6 });
+  g.rotateX(Math.PI / 2); g.translate(0, y1, 0);
+  const m = new THREE.Mesh(g, mats); m.castShadow = m.receiveShadow = true; return m;
+}
+
+function frog(color) {
+  const g = new THREE.Group(); const skin = std(color, { roughness: 0.55 });
+  const add = (geo, p, s, mat = skin) => { const m = new THREE.Mesh(geo, mat); m.position.set(...p); m.scale.set(...s); m.castShadow = true; g.add(m); };
+  add(new THREE.SphereGeometry(0.26, 10, 7), [-0.02, 0.19, 0], [1.2, 0.72, 1]);
+  add(new THREE.SphereGeometry(0.17, 10, 7), [0.2, 0.3, 0], [1, 0.8, 1.1]);
+  for (const s of [-1, 1]) {
+    add(new THREE.SphereGeometry(0.12, 8, 6), [-0.14, 0.1, s * 0.22], [1.5, 0.6, 0.75]);
+    add(new THREE.SphereGeometry(0.07, 10, 8), [0.24, 0.42, s * 0.1], [1, 1, 1], std('#fbfbf4', { flatShading: false, roughness: 0.3 }));
+    add(new THREE.SphereGeometry(0.035, 8, 6), [0.285, 0.43, s * 0.1], [1, 1, 1], std('#1d1d24', { flatShading: false }));
+  }
+  return g;
+}
+function reeds(x, z, n = 5) {
+  const g = new THREE.Group();
+  for (let i = 0; i < n; i++) {
+    const h = 0.7 + rnd() * 0.7;
+    const m = new THREE.Mesh(new THREE.ConeGeometry(0.035, h, 4), std(rnd() > 0.5 ? '#6f9a3e' : '#86ac4a'));
+    m.position.set(x + (rnd() - 0.5) * 0.5, h / 2, z + (rnd() - 0.5) * 0.5); m.rotation.z = (rnd() - 0.5) * 0.25; m.castShadow = true; g.add(m);
+    if (rnd() > 0.55) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.2, 6), std('#7a4a2a')); c.position.set(m.position.x, h * 0.85, m.position.z); g.add(c); }
+  }
+  return g;
+}
+function rock(x, y, z, s) {
+  const m = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), std(rnd() > 0.5 ? '#9aa1a0' : '#858c86'));
+  m.position.set(x, y + s * 0.4, z); m.scale.y = 0.6; m.rotation.set(rnd(), rnd() * 3, rnd()); m.castShadow = m.receiveShadow = true; return m;
+}
+function tree(x, z, s = 1) {
+  const g = new THREE.Group();
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(0.07 * s, 0.1 * s, 0.5 * s, 6), std('#7a5133')); t.position.y = 0.25 * s; g.add(t);
+  const shades = ['#3f8a46', '#4c9a4f', '#5aa857'];
+  for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry((0.55 - i * 0.13) * s, 0.6 * s, 7), std(shades[i])); c.position.y = (0.6 + i * 0.32) * s; c.castShadow = true; g.add(c); }
+  g.position.set(x, 0.3, z); g.traverse((o) => (o.castShadow = true)); return g;
+}
+function signpost(x, z, rot) {
+  const g = new THREE.Group(); const wood = std('#a0703f');
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.9, 0.08), wood); post.position.y = 0.45; g.add(post);
+  for (const [dy, a] of [[0.75, 0.35], [0.55, -0.35]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.13, 0.04), std('#c99a5b')); b.position.set(0.2, dy, 0); b.rotation.y = a; g.add(b); }
+  g.position.set(x, 0, z); g.rotation.y = rot; g.traverse((o) => (o.castShadow = true)); return g;
+}
+function lotus() {
+  const g = new THREE.Group();
+  for (let ring = 0; ring < 3; ring++) {
+    const n = 9 - ring * 2;
+    for (let i = 0; i < n; i++) {
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.32 - ring * 0.07, 6, 4), std(ring === 2 ? '#fbe3ee' : ring === 1 ? '#f4b6cf' : '#e98fb5'));
+      const a = (i / n) * Math.PI * 2 + ring * 0.3, r = 0.55 - ring * 0.2;
+      p.scale.set(0.5, 1.2, 1); p.position.set(Math.cos(a) * r, 0.28 + ring * 0.08, Math.sin(a) * r);
+      p.rotation.set(0, -a, 0.5 - ring * 0.25); p.castShadow = true; g.add(p);
+    }
+  }
+  const c = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.12, 8), std('#f2cb4c')); c.position.y = 0.42; g.add(c);
+  return g;
+}
+
+// ---------- pads ----------
+function hexTile(cracked) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.95, 0.5, 6), [std('#6b4f33'), std('#7cbf4f'), std('#4a3826')]);
+  body.position.y = 0.05; body.castShadow = body.receiveShadow = true; g.add(body);
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.06, 6), std('#5a8f3a')); rim.position.y = 0.3; g.add(rim);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.84, 0.07, 6), std('#86c955')); top.position.y = 0.32; top.receiveShadow = true; g.add(top);
+  for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 3), std('#5fa83e')); t.position.set((rnd() - 0.5) * 1.1, 0.42, (rnd() - 0.5) * 1.1); g.add(t); }
+  if (cracked) addCrack(g, 0.37);
+  return g;
+}
+function lilyPad(cracked, flower) {
+  const g = new THREE.Group();
+  const notch = 0.55, start = rnd() * Math.PI * 2;
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.8, 0.12, 28, 1, false, start + notch / 2, Math.PI * 2 - notch), std('#4f9a3c', { flatShading: false, roughness: 0.6 }));
+  base.position.y = 0.2; base.castShadow = base.receiveShadow = true; g.add(base);
+  const top = new THREE.Mesh(new THREE.CircleGeometry(0.84, 28, start + notch / 2, Math.PI * 2 - notch), std('#6cbf4e', { flatShading: false, roughness: 0.5, side: THREE.DoubleSide }));
+  top.rotation.x = -Math.PI / 2; top.position.y = 0.262; top.receiveShadow = true; g.add(top);
+  for (let i = 0; i < 7; i++) { // veins
+    const a = start + notch / 2 + ((i + 0.5) / 7) * (Math.PI * 2 - notch);
+    const v = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.012, 0.025), std('#8fd46a')); v.position.set(Math.sin(a) * 0.38, 0.27, Math.cos(a) * 0.38); v.rotation.y = a - Math.PI / 2; g.add(v);
+  }
+  if (flower) { const f = lotus(); f.scale.setScalar(0.32); f.position.set(0.5, 0.2, -0.45); g.add(f); }
+  if (cracked) addCrack(g, 0.28);
+  return g;
+}
+function stonePad(cracked, flower) {
+  const g = new THREE.Group();
+  const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.98, 0.38, 6), [std('#8d948c'), std('#6f9a55'), std('#6d736c')]);
+  stone.position.y = 0.0; stone.castShadow = stone.receiveShadow = true; g.add(stone);
+  const pad = lilyPad(cracked, flower); pad.scale.set(0.82, 1, 0.82); pad.position.y = -0.02; g.add(pad);
+  return g;
+}
+function addCrack(g, y) {
+  const mat = std('#2b2a20');
+  let x = -0.55, z = -0.2;
+  for (let i = 0; i < 4; i++) {
+    const nx = x + 0.3, nz = z + (rnd() - 0.5) * 0.5;
+    const len = Math.hypot(nx - x, nz - z);
+    const c = new THREE.Mesh(new THREE.BoxGeometry(len, 0.02, 0.05), mat); c.position.set((x + nx) / 2, y, (z + nz) / 2); c.rotation.y = -Math.atan2(nz - z, nx - x); g.add(c);
+    x = nx; z = nz;
+  }
+}
+
+function radialTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  const gr = x.createRadialGradient(128, 128, 40, 128, 128, 128); gr.addColorStop(0, '#fff'); gr.addColorStop(1, '#000');
+  x.fillStyle = gr; x.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(c);
+}
+
+function build(canvas, variant) {
+  seed = 7;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#0f2a2d'); scene.fog = new THREE.Fog('#0f2a2d', 34, 62);
+  const cam = new THREE.PerspectiveCamera(32, 2, 0.1, 200);
+
+  scene.add(new THREE.HemisphereLight('#fff4dc', '#2a4a44', 1.1));
+  const sun = new THREE.DirectionalLight('#ffe7c2', 2.4); sun.position.set(-8, 16, 10); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 12, bottom: -12, near: 1, far: 50 }); sun.shadow.bias = -0.0005; sun.shadow.radius = 4;
+  sun.target.position.set(10, 0, 0); scene.add(sun, sun.target);
+
+  const W = new THREE.Group(); W.position.x = -10.4; scene.add(W);
+  // sea around the island
+  const sea = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.MeshStandardMaterial({ color: '#2fb7b0', emissive: '#0e6a68', emissiveIntensity: 0.6, roughness: 0.25, transparent: true, alphaMap: radialTexture() }));
+  sea.rotation.x = -Math.PI / 2; sea.position.set(10.4, -0.9, 0.6); sea.scale.set(1, 0.62, 1); W.add(sea);
+  // island: earth body, grass top with a river cut out
+  const islandShape = blob(13.6, 6.6, 10.4, 0.9, 0.08);
+  W.add(slab(islandShape, -1.8, -0.4, [std('#1f6461'), std('#8a5e3b')], 0.25));
+  const grassShape = blob(13.4, 6.4, 10.4, 0.9, 0.06);
+  grassShape.holes.push(roundRect(0.7, -2.55, 22.4, 2.55, 1.6));
+  W.add(slab(grassShape, -0.05, 0.3, [std('#78b84a'), std('#5d8e3a')], 0.06));
+  // river bed + water
+  const bed = new THREE.Mesh(new THREE.PlaneGeometry(22, 5.2), std('#1d5a57')); bed.rotation.x = -Math.PI / 2; bed.position.set(11.5, -0.25, 0); W.add(bed);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(22, 5.2), new THREE.MeshStandardMaterial({ color: '#3fd2c8', emissive: '#1a9690', emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.7 }));
+  water.rotation.x = -Math.PI / 2; water.position.set(11.5, 0.12, 0); water.receiveShadow = true; W.add(water);
+
+  // pads
+  const foam = [];
+  for (const id of Object.keys(HEX)) {
+    if (id === 'bank') continue;
+    const [x, z] = pos(id);
+    if (id === 'lotus') {
+      const big = variant === 'hex' ? hexTile(false) : variant === 'stone' ? stonePad(false, false) : lilyPad(false, false);
+      big.scale.set(1.15, 1, 1.15); big.position.set(x, 0, z); W.add(big);
+      const l = lotus(); l.scale.setScalar(1.3); l.position.set(x, variant === 'hex' ? 0.38 : 0.25, z); W.add(l);
+    } else {
+      const flower = variant !== 'hex' && rnd() > 0.78;
+      const p = variant === 'hex' ? hexTile(CRACKED.has(id)) : variant === 'stone' ? stonePad(CRACKED.has(id), flower) : lilyPad(CRACKED.has(id), flower);
+      p.position.set(x, 0, z); if (variant === 'lily') p.rotation.y = rnd() * 6; W.add(p);
+    }
+    const f = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.05, 32), new THREE.MeshBasicMaterial({ color: '#dffcf6', transparent: true, opacity: 0.35 }));
+    f.rotation.x = -Math.PI / 2; f.position.set(x, 0.13, z); W.add(f); foam.push(f);
+  }
+  // dock (bank) with frogs
+  const dock = new THREE.Group();
+  for (let i = 0; i < 6; i++) { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 4.4), std(i % 2 ? '#b98552' : '#a7743f')); pl.position.set(-0.75 + i * 0.36, 0.34, 0); pl.castShadow = pl.receiveShadow = true; dock.add(pl); }
+  for (const zz of [-2, 2]) for (const xx of [-0.8, 1.0]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.9, 6), std('#7a5133')); post.position.set(xx, 0.1, zz); dock.add(post); }
+  W.add(dock);
+  const colors = Object.keys(FROG);
+  colors.slice(1).forEach((c, i) => { const f = frog(FROG[c]); f.position.set(0.1, 0.4, (i - 1.5) * 0.9); W.add(f); });
+  // a few frogs out on the river (one stack)
+  const frogs = [];
+  const place = (c, id, level, top) => { const f = frog(FROG[c]); const [x, z] = pos(id); f.position.set(x, top + level * 0.42, z); W.add(f); frogs.push(f); };
+  const padTop = variant === 'hex' ? 0.36 : 0.27;
+  place('green', 'c2', 0, padTop); place('yellow', 'y2', 0, padTop); place('red', 'y2', 1, padTop);
+
+  // dice tray on the near shore
+  const tray = new THREE.Group();
+  const trayBase = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.18, 1.5), std('#a7743f')); trayBase.position.y = 0.39; tray.add(trayBase);
+  for (const [sx, sz, w, d] of [[0, -0.75, 6.8, 0.12], [0, 0.75, 6.8, 0.12], [-3.4, 0, 0.12, 1.5], [3.4, 0, 0.12, 1.5]]) { const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.3, d), std('#8a5e3b')); r.position.set(sx, 0.5, sz); tray.add(r); }
+  colors.forEach((c, i) => { const d = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), std(DIE[c], { roughness: 0.4 })); d.position.set((i - 2) * 1.25, 0.83, 0); d.rotation.y = (rnd() - 0.5) * 0.4; d.castShadow = true; tray.add(d); });
+  tray.position.set(10.4, 0, 4.15); tray.traverse((o) => { o.castShadow = true; o.receiveShadow = true; }); W.add(tray);
+
+  // props
+  for (const [x, z] of [[3, -2.9], [5.6, 2.9], [9.5, -2.9], [14.2, 2.9], [17, -2.8], [20.5, 2.9], [22.6, -1.5], [1.2, 2.9]]) W.add(reeds(x, z, 5 + Math.floor(rnd() * 3)));
+  for (const [x, z, s] of [[-1.8, -3.4, 0.45], [4.4, -4.8, 0.6], [16, -4.6, 0.5], [23.2, 2.6, 0.55], [-2.2, 3.4, 0.4], [12.5, -5.3, 0.35]]) W.add(rock(x, 0.3, z, s));
+  for (const [x, z, s] of [[-1.5, -5.2, 1.1], [7.5, -5.4, 1.3], [8.8, -5.0, 0.9], [19.5, -5.0, 1.2], [23.5, -3.4, 0.9], [-2.6, 0.6, 1]]) W.add(tree(x, z, s));
+  W.add(signpost(pos('a3')[0] + 0.3, -2.9, 0.2), signpost(pos('c2')[0] + 0.3, -2.9, -0.2));
+  for (const [x, z] of [[2.6, 0.2], [13.6, 0], [18.1, -1.6]]) W.add(rock(x, 0.02, z, 0.22));
+
+  function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  new ResizeObserver(resize).observe(canvas); resize();
+  const clock = new THREE.Clock();
+  renderer.setAnimationLoop(() => {
+    const t = clock.getElapsedTime();
+    const a = Math.sin(t * 0.18) * 0.22;
+    cam.position.set(Math.sin(a) * 17, 11, Math.cos(a) * 17 + 1); cam.lookAt(0, -0.3, 0.6);
+    water.material.emissiveIntensity = 0.5 + Math.sin(t * 1.3) * 0.06;
+    foam.forEach((f, i) => { const s = 1 + 0.05 * Math.sin(t * 1.6 + i); f.scale.set(s, s, 1); f.material.opacity = 0.25 + 0.12 * Math.sin(t * 1.6 + i); });
+    frogs.forEach((f, i) => (f.scale.y = 1 + 0.03 * Math.sin(t * 2.4 + i)));
+    renderer.render(scene, cam);
+  });
+}
+document.querySelectorAll('canvas[data-variant]').forEach((c) => build(c, c.dataset.variant));
+</script>
+</body>
+</html>
