@@ -1,7 +1,7 @@
 import { covers, isBag, subtract, total, type Bag } from '@obg/components/resources';
 import type { GameState, MoveApi, PlayerId } from '@obg/engine';
 import { RESOURCES, type Resource } from '../constants';
-import { handOf, holdLimit } from '../queries';
+import { handOf, holdLimit, openOfferProblem } from '../queries';
 import type { CloudwrightsG } from '../state';
 import { freshTurn } from '../setup';
 
@@ -14,6 +14,8 @@ export interface EndTurnPayload {
 const excess = (s: S, p: PlayerId): number => Math.max(0, total(handOf(s, p)) - holdLimit(s, p));
 
 export function isEndTurnLegal(s: S, p: PlayerId, pl: EndTurnPayload): true | string {
+  const open = openOfferProblem(s);
+  if (open) return open;
   const discard = pl.discard ?? {};
   const need = excess(s, p);
   if (!isBag(discard)) return 'a discard needs whole, non-negative counts';

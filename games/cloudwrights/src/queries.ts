@@ -73,3 +73,6 @@ export function stormTargetProblem(s: S, hex: HexKey | null): string | null {
   if (hex !== null && !isFaceUp(s, hex)) return 'the storm needs a face-up tile';
   return null;
 }
+
+/** The guard every act move of the active player shares: a posted offer is settled first. */
+export const openOfferProblem = (s: S): string | null => (s.g.offer ? 'settle the open offer first' : null);

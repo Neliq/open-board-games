@@ -4,7 +4,7 @@ import { moveEntities, type GameState, type MoveApi, type PlayerId } from '@obg/
 import { hasCharter } from '../cards';
 import { BANNER_MIN, COSTS, ids, type Resource } from '../constants';
 import { BOARD } from '../map';
-import { handOf, isFaceUp, piecesLeft } from '../queries';
+import { handOf, isFaceUp, openOfferProblem, piecesLeft } from '../queries';
 import type { CloudwrightsG, TileProps } from '../state';
 
 type S = GameState<CloudwrightsG>;
@@ -62,6 +62,8 @@ function placementProblem(s: S, p: PlayerId, { kind, at }: BuildPayload): string
 }
 
 export function isBuildLegal(s: S, p: PlayerId, pl: BuildPayload): true | string {
+  const open = openOfferProblem(s);
+  if (open) return open;
   const problem = placementProblem(s, p, pl);
   if (problem) return problem;
   return payWithWild(handOf(s, p), costOf(s, p, pl.kind), 'gold') ? true : `you cannot pay for a ${pl.kind}`;
