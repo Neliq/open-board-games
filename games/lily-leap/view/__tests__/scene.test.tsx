@@ -44,6 +44,26 @@ describe('LilyLeapScene highlight', () => {
     expect(glowing(lit)).toBeGreaterThan(base);
     await lit.unmount();
   });
+
+  it.each(['die:blue', 'pad:a1'])('%s alone shows a highlight ring with input off', async (id) => {
+    const { v0 } = firstHop();
+    const rings = (hl?: string[]) =>
+      ReactThreeTestRenderer.create(
+        <LilyLeapScene
+          view={v0}
+          pending={null}
+          canAct={false}
+          onMove={() => {}}
+          onAnimationsDone={() => {}}
+          {...(hl ? { highlight: hl } : {})}
+        />,
+      ).then(async (r) => {
+        const n = r.scene.findAll((o) => o.type === 'Mesh' && (o.instance as unknown as { geometry: { type: string } }).geometry.type === 'RingGeometry').length;
+        await r.unmount();
+        return n;
+      });
+    expect(await rings([id])).toBe((await rings()) + 1);
+  });
 });
 
 describe('LilyLeapScene cancel', () => {

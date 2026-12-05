@@ -1,6 +1,6 @@
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { describe, expect, it, vi } from 'vitest';
-import { PerspectiveCamera, Vector3 } from 'three';
+import { PerspectiveCamera, Vector3, type Mesh } from 'three';
 import { PICK_MAX_DRAG_PX, PICK_MAX_DRAG_PX_TOUCH, Pickable, pickMaxDrag } from './Pickable';
 import { TableStage } from './TableStage';
 
@@ -70,6 +70,19 @@ describe('Pickable', () => {
   ])('a %s click picks at its threshold and not one pixel beyond', async (pointerType, max) => {
     expect(await clickPickable(true, { delta: max, nativeEvent: { pointerType } })).toHaveBeenCalledTimes(1);
     expect(await clickPickable(true, { delta: max + 1, nativeEvent: { pointerType } })).not.toHaveBeenCalled();
+  });
+  it('a disabled highlighted Pickable shows the ring but ignores clicks', async () => {
+    const onPick = vi.fn();
+    const r = await ReactThreeTestRenderer.create(
+      <Pickable enabled={false} highlighted onPick={onPick}>
+        <mesh />
+      </Pickable>,
+    );
+    const rings = r.scene.findAll((o) => o.type === 'Mesh' && (o.instance as unknown as Mesh).geometry.type === 'RingGeometry');
+    expect(rings).toHaveLength(1);
+    await r.fireEvent(r.scene.children[0]!, 'click');
+    expect(onPick).not.toHaveBeenCalled();
+    await r.unmount();
   });
   it('does not fire when disabled', async () => {
     expect(await clickPickable(false)).not.toHaveBeenCalled();
