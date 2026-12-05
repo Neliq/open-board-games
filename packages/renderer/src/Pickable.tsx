@@ -6,6 +6,13 @@ import { useEffect, useState, type ReactNode } from 'react';
  * release regardless of movement, so an orbit drag over a highlighted pad would commit a move.
  */
 export const PICK_MAX_DRAG_PX = 4;
+/** Touch and pen contacts wobble more than a mouse, so a finger tap gets a wider allowance. */
+export const PICK_MAX_DRAG_PX_TOUCH = 10;
+
+/** The drag allowance (px) for a pointer type; unknown types are treated as a mouse. */
+export function pickMaxDrag(pointerType: string | undefined): number {
+  return pointerType === 'touch' || pointerType === 'pen' ? PICK_MAX_DRAG_PX_TOUCH : PICK_MAX_DRAG_PX;
+}
 
 export function Pickable(p: { enabled: boolean; highlighted?: boolean; onPick(): void; children: ReactNode }) {
   const { enabled, highlighted = false, onPick, children } = p;
@@ -25,7 +32,7 @@ export function Pickable(p: { enabled: boolean; highlighted?: boolean; onPick():
       onClick={(e) => {
         if (!enabled) return;
         e.stopPropagation();
-        if ((e.delta ?? 0) > PICK_MAX_DRAG_PX) return;
+        if ((e.delta ?? 0) > pickMaxDrag((e.nativeEvent as { pointerType?: string } | undefined)?.pointerType)) return;
         onPick();
       }}
       onPointerOver={(e) => {
