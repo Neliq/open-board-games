@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { useStore } from 'zustand';
 import { createLocalMatch, type BotFn, type Seat } from '@obg/client';
+import { createTable, defineGame } from '@obg/engine';
+import { z } from 'zod';
 import { chooseBotMove, lilyLeap, type LilyLeapG } from '@obg/lily-leap';
 import { BOT_DELAY_MS, useBotTurns } from '../useBotTurns';
 
@@ -73,5 +75,54 @@ describe('useBotTurns', () => {
     hook.unmount();
     act(() => vi.advanceTimersByTime(BOT_DELAY_MS * 3));
     expect(bot).not.toHaveBeenCalled();
+  });
+});
+
+interface AG {
+  replies: string[];
+}
+const askEmpty = z.object({});
+const askGame = defineGame<AG, { ask: { to: string[] }; reply: object }>({
+  id: 'ask-test',
+  players: { min: 2, max: 3 },
+  phases: { main: { moves: ['ask'] } },
+  turnOrder: { first: (p) => p[0]!, next: (ctx) => ctx.players[(ctx.players.indexOf(ctx.currentPlayer) + 1) % ctx.players.length]! },
+  setup: () => ({ table: createTable(), g: { replies: [] } }),
+  moves: {
+    ask: {
+      payload: z.object({ to: z.array(z.string()) }),
+      enumerate: () => [],
+      apply: (_d, api) => api.awaitAnswers(api.payload.to, ['reply']),
+    },
+    reply: {
+      payload: askEmpty,
+      enumerate: () => [{}],
+      apply: (d, api) => {
+        d.g.replies.push(api.player);
+      },
+    },
+  },
+});
+const askBot: BotFn<AG> = () => ({ move: 'reply', payload: {} });
+
+describe('useBotTurns awaiting', () => {
+  it('schedules when the awaited seat is a bot even if the current seat is human', () => {
+    const match = createLocalMatch({ def: askGame, seats: seats(['human', 'bot']), seed: 1, bot: askBot, animate: false, handoff: false });
+    renderHook(
+      () => {
+        const st = useStore(match.store);
+        useBotTurns(match, st);
+        return st;
+      },
+      { wrapper: strict },
+    );
+    act(() => vi.advanceTimersByTime(BOT_DELAY_MS * 3));
+    expect(match.store.getState().state.g.replies).toEqual([]);
+    act(() => {
+      match.submit({ move: 'ask', payload: { to: ['p2'] } });
+    });
+    expect(match.store.getState().state.ctx.currentPlayer).toBe('p1');
+    act(() => vi.advanceTimersByTime(BOT_DELAY_MS));
+    expect(match.store.getState().state.g.replies).toEqual(['p2']);
   });
 });

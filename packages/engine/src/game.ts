@@ -19,6 +19,8 @@ export interface Ctx {
   /** Resolved map id; present only when the game defines `maps`. */
   map?: string;
   gameover?: GameOver;
+  /** Other players who must answer, in order, before the active player acts again. */
+  awaiting?: { players: PlayerId[]; moves: string[] };
 }
 export interface GameState<G> {
   table: Table;
@@ -33,6 +35,8 @@ export interface MoveApi<P> {
   endTurn(): void;
   setPhase(p: string): void;
   endGame(o: GameOver): void;
+  /** Hand the turn to `players` in order; only `moves` are legal for them. Empty list is a no-op. */
+  awaitAnswers(players: PlayerId[], moves: string[]): void;
 }
 export interface MoveDef<G, P> {
   payload: z.ZodType<P>;

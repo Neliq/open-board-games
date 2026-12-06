@@ -53,3 +53,9 @@ describe('server registries agree with the client modules [T8#4]', () => {
     }
   });
 });
+
+describe('Cloudwrights module', () => {
+  it('opts out of hand-offs (every hand is public)', () => {
+    expect(GAMES.cloudwrights?.handoff).toBe(false);
+  });
+});
