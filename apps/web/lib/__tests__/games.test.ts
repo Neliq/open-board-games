@@ -1,5 +1,7 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CATALOG, findManifest, findRuleBook } from '../games';
+import { CATALOG, findManifest, findPreview, findRuleBook } from '../games';
 import { GAMES } from '../game-modules';
 
 describe('game registry', () => {
@@ -20,5 +22,15 @@ describe('game registry', () => {
     expect(findRuleBook('gem-guild')?.sections.length).toBe(6);
     expect(findRuleBook('tessera')?.sections.length).toBe(6);
     expect(findRuleBook('nope')).toBeUndefined();
+  });
+
+  it('has preview files on disk for every game that lists one', () => {
+    const publicDir = join(import.meta.dirname, '../../public');
+    for (const g of CATALOG) {
+      const preview = findPreview(g.id);
+      expect(preview, g.id).toBeDefined();
+      for (const file of Object.values(preview!)) expect(existsSync(join(publicDir, file)), file).toBe(true);
+    }
+    expect(findPreview('nope')).toBeUndefined();
   });
 });

@@ -22,6 +22,21 @@ const TUTORIALS: Record<string, Tutorial<any>> = {
   [lilyLeapManifest.id]: lilyLeapTutorial,
 };
 
+/** Games with a recorded homepage preview in `public/previews/` (see `scripts/capture-previews.mjs`). */
+const PREVIEWS = new Set([lilyLeapManifest.id, gemGuildManifest.id, tesseraManifest.id]);
+
+export interface Preview {
+  poster: string;
+  webm: string;
+  mp4: string;
+}
+
+export function findPreview(gameId: string): Preview | undefined {
+  if (!PREVIEWS.has(gameId)) return undefined;
+  const base = `/previews/${gameId}`;
+  return { poster: `${base}.webp`, webm: `${base}.webm`, mp4: `${base}.mp4` };
+}
+
 export function findManifest(id: string): GameManifest | undefined {
   return CATALOG.find((g) => g.id === id);
 }

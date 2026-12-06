@@ -5,6 +5,7 @@ export const strings = {
   play: 'Play',
   learn: 'Learn',
   howToPlay: 'How to play',
+  previewAlt: (game: string) => `A game of ${game} in progress`,
   rules: {
     pageTitle: (game: string) => `How to play ${game}`,
   },

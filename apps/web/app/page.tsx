@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { Button } from '@obg/ui/components/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@obg/ui/components/card';
-import { CATALOG, hasTutorial } from '../lib/games';
+import { CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@obg/ui/components/card';
+import { GameCard } from '../components/GameCard';
+import { CATALOG, findPreview, hasTutorial } from '../lib/games';
 import { strings } from '../lib/strings.en';
 
 export default function HomePage() {
@@ -17,7 +18,12 @@ export default function HomePage() {
         </h2>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {CATALOG.map((game) => (
-            <Card key={game.id} style={{ borderTopColor: game.accent, borderTopWidth: 4 }}>
+            <GameCard
+              key={game.id}
+              accent={game.accent}
+              preview={findPreview(game.id)}
+              alt={strings.previewAlt(game.name)}
+            >
               <CardHeader>
                 <CardTitle>{game.name}</CardTitle>
                 <CardDescription>{game.tagline}</CardDescription>
@@ -38,7 +44,7 @@ export default function HomePage() {
                   <Link href={`/games/${game.id}/rules`}>{strings.howToPlay}</Link>
                 </Button>
               </CardFooter>
-            </Card>
+            </GameCard>
           ))}
         </div>
       </section>
