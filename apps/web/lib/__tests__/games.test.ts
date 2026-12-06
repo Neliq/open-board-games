@@ -30,9 +30,11 @@ describe('game registry', () => {
     const publicDir = join(import.meta.dirname, '../../public');
     for (const g of CATALOG) {
       const preview = findPreview(g.id);
-      expect(preview, g.id).toBeDefined();
-      for (const file of Object.values(preview!)) expect(existsSync(join(publicDir, file)), file).toBe(true);
+      // A game without a recorded clip just shows a plain card.
+      if (!preview) continue;
+      for (const file of Object.values(preview)) expect(existsSync(join(publicDir, file)), file).toBe(true);
     }
+    expect(findPreview('lily-leap')).toBeDefined();
     expect(findPreview('nope')).toBeUndefined();
   });
 });

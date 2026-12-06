@@ -21,7 +21,7 @@ import { chromium } from '@playwright/test';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'public', 'previews');
 const [baseUrl = 'http://localhost:3311', ...only] = process.argv.slice(2);
-const GAMES = only.length ? only : ['lily-leap', 'gem-guild', 'tessera'];
+const GAMES = only.length ? only : ['lily-leap', 'gem-guild', 'tessera', 'cloudwrights'];
 
 const VIEWPORT = { width: 1280, height: 800 };
 const WARMUP_MS = 2500; // let the scene settle before the clip starts

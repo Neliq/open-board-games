@@ -25,7 +25,7 @@ const TUTORIALS: Record<string, Tutorial<any>> = {
 };
 
 /** Games with a recorded homepage preview in `public/previews/` (see `scripts/capture-previews.mjs`). */
-const PREVIEWS = new Set([lilyLeapManifest.id, gemGuildManifest.id, tesseraManifest.id]);
+const PREVIEWS = new Set([lilyLeapManifest.id, gemGuildManifest.id, tesseraManifest.id, cloudwrightsManifest.id]);
 
 export interface Preview {
   poster: string;
