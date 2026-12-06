@@ -32,20 +32,30 @@ export const LEVEL_BACK: Record<Level, { base: string; deep: string; accent: str
   3: { base: '#303d7d', deep: '#1c2452', accent: '#e8c874' },
 };
 
-/** A dim merchant's room lit by an oil lamp. */
-export const BACKGROUND = '#1b130e';
-export const LIGHTING: TableLighting = { key: '#ffe0b3', sky: '#fff0d6', ground: '#3b2a1c' };
+/** A grey stone quarry on a mining world, under a black starry sky. */
+export const BACKGROUND = '#06070f';
+export const LIGHTING: TableLighting = { key: '#ffe4c8', sky: '#c8d2ff', ground: '#2f2d2b' };
 
 export const TABLE = {
-  wood: '#5b3a22',
-  edge: '#3a2213',
-  /** Green baize under the market and the supply. */
-  felt: '#1f5843',
-  feltEdge: '#16402f',
-  /** The current player's leather blotter. */
-  leather: '#5a2b22',
-  parchment: '#f2e6cc',
+  /** The steel sorting plate under the market and the supply. */
+  felt: '#646a73',
+  /** Recessed slot outlines in the steel. */
+  feltEdge: '#24282e',
+  /** The current player's timber loading deck. */
+  leather: '#7d5634',
+  /** Card and noble faces: brushed aluminium. */
+  parchment: '#c9cdd2',
   brass: '#b8862f',
+};
+
+/** The planet: quarry floor, terrace tops, cut walls, far hills and dark ore seams. */
+export const PLANET = {
+  floor: '#7c7a77',
+  terrace: '#8f8d89',
+  terraceAlt: '#868480',
+  wall: '#5b5957',
+  hill: '#6e6d71',
+  seam: '#403f45',
 };
 
 /** Glow for selections, hovers and coached pieces. */

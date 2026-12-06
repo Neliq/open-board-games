@@ -112,24 +112,34 @@ export interface Layout {
     reserve: readonly XZ[];
     /** First won noble; later ones step towards the camera. */
     nobles: XZ;
-    /** The leather blotter under the area (local x0, z0, x1, z1). */
+    /** The timber deck under the area (local x0, z0, x1, z1). */
     mat: readonly [number, number, number, number];
+    /** Local x of the iron straps between the deck's panes (inner edges only); each slot sits in one pane. */
+    panes: readonly number[];
   };
 }
 
 const AREA_CARD_D = CARD.d * AREA_SCALE;
 const AREA_CARD_W = CARD.w * AREA_SCALE;
-const PILE_PITCH = AREA_CARD_W + 0.15;
-const RESERVE_PITCH = AREA_CARD_W + 0.12;
+/** Width of one deck pane: a card with room either side, or one column of chips. */
+export const PANE = AREA_CARD_W + 0.15;
+const PILE_PITCH = PANE;
 
+/**
+ * Landscape: the area is one row of equal panes, left to right: three reserved cards, the five
+ * bonus piles, two columns of chips (three stacks each) and the won nobles.
+ */
 export const LANDSCAPE: Layout = (() => {
   const supplyX = MARKET.x1 + 0.5 + CHIP.r;
   const originZ = MARKET.z1 + 0.6 + AREA_CARD_D / 2;
-  const piles = GEMS.map((_, g): XZ => [(g - (GEMS.length - 1) / 2) * PILE_PITCH, 0]);
-  const pilesX1 = piles.at(-1)![0] + AREA_CARD_W / 2;
-  const tokens = TOKENS.map((_, k): XZ => [pilesX1 + 0.55 + CHIP.r + (k % 2) * 0.72, (Math.floor(k / 2) - 1) * 0.72]);
-  const reserve = Array.from({ length: RESERVE_LIMIT }, (_, i): XZ => [piles[0]![0] - AREA_CARD_W - 0.5 - (RESERVE_LIMIT - 1 - i) * RESERVE_PITCH, 0]);
-  const nobles: XZ = [tokens.at(-1)![0] + CHIP.r + 0.25 + (NOBLE.w * AREA_NOBLE_SCALE) / 2, -0.5];
+  // Pane `i`'s centre; the piles take panes 3–7, centred on the market.
+  const col = (i: number) => (i - 5) * PANE;
+  const COLS = RESERVE_LIMIT + GEMS.length + 3;
+  const piles = GEMS.map((_, g): XZ => [col(RESERVE_LIMIT + g), 0]);
+  const reserve = Array.from({ length: RESERVE_LIMIT }, (_, i): XZ => [col(i), 0]);
+  const tokens = TOKENS.map((_, k): XZ => [col(RESERVE_LIMIT + GEMS.length + (k % 2)), (Math.floor(k / 2) - 1) * 0.72]);
+  const nobles: XZ = [col(COLS - 1), -0.5];
+  const edges = Array.from({ length: COLS + 1 }, (_, i) => col(i) - PANE / 2);
   return {
     orientation: 'landscape',
     supply: TOKENS.map((_, k): XZ => [supplyX, rowZ(2) + (k - (TOKENS.length - 1) / 2) * 0.8]),
@@ -139,7 +149,8 @@ export const LANDSCAPE: Layout = (() => {
       piles,
       reserve,
       nobles,
-      mat: [reserve[0]![0] - AREA_CARD_W / 2 - 0.3, -AREA_CARD_D / 2 - 0.35, nobles[0] + 0.6, AREA_CARD_D / 2 + (MAX_PILE - 1) * PILE_DZ + 0.3],
+      mat: [edges[0]!, -AREA_CARD_D / 2 - 0.35, edges.at(-1)!, AREA_CARD_D / 2 + (MAX_PILE - 1) * PILE_DZ + 0.3],
+      panes: edges.slice(1, -1),
     },
   };
 })();
@@ -149,17 +160,21 @@ export const PORTRAIT: Layout = (() => {
   const originZ = supplyZ + CHIP.r + 0.75 + CHIP.r;
   const pilesZ = CHIP.r + 0.35 + AREA_CARD_D / 2;
   const reserveZ = pilesZ + AREA_CARD_D / 2 + (MAX_PILE - 1) * PILE_DZ + 0.3 + AREA_CARD_D / 2;
-  const reserve = Array.from({ length: RESERVE_LIMIT }, (_, i): XZ => [(i - 2) * RESERVE_PITCH - 0.6, reserveZ]);
+  const pileX = (g: number) => (g - (GEMS.length - 1) / 2) * PILE_PITCH;
+  // Reserved cards and the nobles share the piles' panes, a row nearer the camera.
+  const reserve = Array.from({ length: RESERVE_LIMIT }, (_, i): XZ => [pileX(i), reserveZ]);
+  const matX: [number, number] = [MARKET.x0 + 0.1, MARKET.x1 - 0.1];
   return {
     orientation: 'portrait',
     supply: TOKENS.map((_, k): XZ => [(k - (TOKENS.length - 1) / 2) * 0.9, supplyZ]),
     area: {
       origin: [0, 0, originZ],
       tokens: TOKENS.map((_, k): XZ => [(k - (TOKENS.length - 1) / 2) * 0.85, 0]),
-      piles: GEMS.map((_, g): XZ => [(g - (GEMS.length - 1) / 2) * PILE_PITCH, pilesZ]),
+      piles: GEMS.map((_, g): XZ => [pileX(g), pilesZ]),
       reserve,
-      nobles: [reserve.at(-1)![0] + RESERVE_PITCH + 0.45, reserveZ - 0.35],
-      mat: [MARKET.x0 + 0.1, -CHIP.r - 0.3, MARKET.x1 - 0.1, reserveZ + AREA_CARD_D / 2 + 0.3],
+      nobles: [pileX(RESERVE_LIMIT), reserveZ - 0.35],
+      mat: [matX[0], -CHIP.r - 0.3, matX[1], reserveZ + AREA_CARD_D / 2 + 0.3],
+      panes: Array.from({ length: GEMS.length + 1 }, (_, g) => pileX(g) - PILE_PITCH / 2).filter((x) => x > matX[0] + 0.1 && x < matX[1] - 0.1),
     },
   };
 })();

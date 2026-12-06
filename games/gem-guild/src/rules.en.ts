@@ -5,13 +5,13 @@ export const gemGuildRules: RuleBook = {
   gameId: 'gem-guild',
   title: 'Gem Guild',
   intro:
-    'A game of Renaissance gem merchants for 2 to 4 players. Trade gems, buy mines, workshops and trading ships, win the favour of noble patrons, and lead the most prestigious guild in the city.',
+    'A game of gem prospectors on a far-off mining world, for 2 to 4 players. Gather gems, buy mines, cargo ships and outposts, win the favour of noble patrons, and lead the most prestigious guild on the planet.',
   sections: [
     {
       id: 'overview',
       title: 'Overview',
       body: [
-        'Each player leads a guild of gem merchants. On your turn you either collect **gem tokens** or spend them on **cards**: mines, cutting workshops, trading ships and shops.',
+        'Each player leads a guild of gem prospectors. On your turn you either collect **gem tokens** or spend them on **cards**: mines, cargo ships and outposts.',
         'Every card you buy gives you a **bonus**: a permanent gem of its colour that pays part of the price of every card you buy later. Many cards also give **prestige**. Bonuses build up quickly, so the cards that look expensive at the start soon become cheap.',
         'Gather enough bonuses of the right colours and a **noble** pays your guild a visit, bringing more prestige. When a guild reaches **15 prestige** the round is played out, and the most prestigious guild wins.',
       ].join('\n\n'),

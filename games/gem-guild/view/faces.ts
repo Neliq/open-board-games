@@ -1,6 +1,8 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three';
 import { mulberry32, hashSeed } from '@obg/renderer';
 import { GEMS, GOLD, type CardProps, type Gem, type Level, type NobleProps, type Token } from '../src';
+import { SCENES_PER_LEVEL, drawScene } from './illustrations';
+import { drawPortrait } from './portraits';
 import { INK, LEVEL_BACK, TABLE, TOKEN_HEX } from './theme';
 
 type Ctx = CanvasRenderingContext2D;
@@ -29,7 +31,8 @@ function texture(key: string, w: number, h: number, draw: (ctx: Ctx) => void, re
   return tex;
 }
 
-const SERIF = 'Georgia, "Times New Roman", serif';
+/** A heavy industrial face for numerals, falling back to whatever bold sans the system has. */
+const STENCIL = '"Arial Black", "Helvetica Neue", Arial, sans-serif';
 
 /** A brilliant-cut gem seen from the side: flat table, crown facets and a pointed pavilion. */
 function gem(ctx: Ctx, cx: number, cy: number, r: number, color: string): void {
@@ -112,7 +115,7 @@ function crown(ctx: Ctx, cx: number, cy: number, w: number, color: string, outli
 
 /** A numeral with a contrasting outline, centred on (x, y). */
 function numeral(ctx: Ctx, text: string, x: number, y: number, size: number, fill: string, outline: string): void {
-  ctx.font = `bold ${size}px ${SERIF}`;
+  ctx.font = `900 ${size}px ${STENCIL}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
@@ -125,41 +128,135 @@ function numeral(ctx: Ctx, text: string, x: number, y: number, size: number, fil
 
 const outlineFor = (t: Token) => (t === 'white' || t === GOLD ? 'rgba(255,255,255,0.75)' : 'rgba(0,0,0,0.6)');
 
-/** A cost or need badge: a disc (cost) or a little card (noble need) in the gem colour with its count. */
-function badge(ctx: Ctx, g: Gem, n: number, cx: number, cy: number, r: number, shape: 'disc' | 'card'): void {
+/** A hexagon path, flat side up, centred on (cx, cy). */
+function hexPath(ctx: Ctx, cx: number, cy: number, r: number): void {
   ctx.beginPath();
-  if (shape === 'disc') ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  else ctx.roundRect(cx - r * 0.78, cy - r, r * 1.56, r * 2, r * 0.28);
+  for (let k = 0; k < 6; k++) {
+    const a = (k * Math.PI) / 3;
+    if (k === 0) ctx.moveTo(cx + r * Math.cos(a), cy + r * Math.sin(a));
+    else ctx.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a));
+  }
+  ctx.closePath();
+}
+
+/**
+ * A cost or need badge in the gem colour with its count: a hex nut with a steel rim (cost), or
+ * a little card (noble need).
+ */
+function badge(ctx: Ctx, g: Gem, n: number, cx: number, cy: number, r: number, shape: 'disc' | 'card'): void {
+  if (shape === 'disc') {
+    hexPath(ctx, cx, cy, r * 1.08);
+    ctx.fillStyle = '#5b6068';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(20,22,26,0.9)';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.84, 0, Math.PI * 2);
+  } else {
+    ctx.beginPath();
+    ctx.roundRect(cx - r * 0.78, cy - r, r * 1.56, r * 2, r * 0.28);
+  }
+  const grd = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, 1, cx, cy, r);
+  grd.addColorStop(0, 'rgba(255,255,255,0.35)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = TOKEN_HEX[g];
   ctx.fill();
-  ctx.lineWidth = Math.max(2, r * 0.13);
-  ctx.strokeStyle = 'rgba(30,20,12,0.85)';
+  ctx.fillStyle = grd;
+  ctx.fill();
+  ctx.lineWidth = Math.max(2, r * 0.1);
+  ctx.strokeStyle = 'rgba(20,22,26,0.85)';
   ctx.stroke();
-  numeral(ctx, String(n), cx, cy + r * 0.06, r * 1.25, INK[g], outlineFor(g));
+  numeral(ctx, String(n), cx, cy + r * 0.06, r * 1.15, INK[g], outlineFor(g));
 }
 
 export const FACE_W = 200;
 export const FACE_H = 280;
 
-function parchment(ctx: Ctx, w: number, h: number, seed: number): void {
-  const grd = ctx.createLinearGradient(0, 0, 0, h);
-  grd.addColorStop(0, '#f7eed9');
-  grd.addColorStop(1, '#e6d2aa');
+/** A brushed aluminium plate with a few scuffs and grime at the edges, seeded so every face is stable. */
+function metal(ctx: Ctx, w: number, h: number, seed: number, tint = '#c9cdd2'): void {
+  const grd = ctx.createLinearGradient(0, 0, w, h);
+  grd.addColorStop(0, shadeHex(tint, 1.08));
+  grd.addColorStop(0.5, tint);
+  grd.addColorStop(1, shadeHex(tint, 0.86));
   ctx.fillStyle = grd;
   ctx.fillRect(0, 0, w, h);
-  // Fibres and foxing, seeded so every face is stable.
   const rng = mulberry32(seed);
-  for (let i = 0; i < 70; i++) {
-    ctx.fillStyle = `rgba(120,86,40,${0.03 + rng() * 0.05})`;
+  // Brushing.
+  for (let i = 0; i < 90; i++) {
+    ctx.strokeStyle = rng() < 0.5 ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.05)';
+    ctx.lineWidth = 1;
+    const y = rng() * h;
     ctx.beginPath();
-    ctx.arc(rng() * w, rng() * h, 0.6 + rng() * 2.2, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y + (rng() - 0.5) * 2);
+    ctx.stroke();
   }
+  // Scuffs.
+  for (let i = 0; i < 8; i++) {
+    ctx.strokeStyle = `rgba(60,64,70,${0.08 + rng() * 0.1})`;
+    ctx.lineWidth = 0.8;
+    const x = rng() * w;
+    const y = rng() * h;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (rng() - 0.5) * 30, y + (rng() - 0.5) * 12);
+    ctx.stroke();
+  }
+  // Grime gathering at the edges.
+  const edge = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
+  edge.addColorStop(0, 'rgba(50,45,40,0)');
+  edge.addColorStop(1, 'rgba(50,45,40,0.28)');
+  ctx.fillStyle = edge;
+  ctx.fillRect(0, 0, w, h);
+}
+
+/** A domed rivet at (x, y). */
+function rivet(ctx: Ctx, x: number, y: number, r = 3.2): void {
+  ctx.beginPath();
+  ctx.arc(x + 0.8, y + 1, r, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.fill();
+  const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, 0.5, x, y, r);
+  g.addColorStop(0, '#f2f4f6');
+  g.addColorStop(1, '#7d828a');
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = g;
+  ctx.fill();
+}
+
+/** A dark steel frame round the plate, bevelled, with a rivet in each corner. */
+function frame(ctx: Ctx, w: number, h: number, t = 7): void {
+  ctx.lineWidth = t;
+  ctx.strokeStyle = '#4a4e55';
+  ctx.strokeRect(t / 2, t / 2, w - t, h - t);
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.strokeRect(t + 0.5, t + 0.5, w - 2 * t - 1, h - 2 * t - 1);
+  ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+  ctx.strokeRect(1, 1, w - 2, h - 2);
+  for (const [x, y] of [
+    [t + 6, t + 6],
+    [w - t - 6, t + 6],
+    [t + 6, h - t - 6],
+    [w - t - 6, h - t - 6],
+  ] as const)
+    rivet(ctx, x, y);
+}
+
+/** `hex` scaled in brightness by `k`. */
+function shadeHex(hex: string, k: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const c = (v: number) => Math.max(0, Math.min(255, Math.round(v * k)));
+  return `rgb(${c((n >> 16) & 255)},${c((n >> 8) & 255)},${c(n & 255)})`;
 }
 
 /**
- * A development card's face: the bonus colour's band with the prestige (top left) and the bonus
- * gem (top right), a large faint gem below, and the cost as gem discs up the lower left corner.
+ * A development card's face, a riveted aluminium plate: an enamelled band in the bonus colour
+ * with the prestige (top left) and the bonus gem in a steel hex socket (top right), a picture
+ * of a mine, a ship or an outpost by level, the level as little lamps, and the cost as hex-nut
+ * badges up the lower left.
  */
 export function cardFace(p: CardProps): CanvasTexture | null {
   const cost = GEMS.filter((g) => (p.cost[g] ?? 0) > 0);
@@ -167,47 +264,68 @@ export function cardFace(p: CardProps): CanvasTexture | null {
   return texture(key, FACE_W, FACE_H, (ctx) => {
     const W = FACE_W;
     const H = FACE_H;
-    parchment(ctx, W, H, hashSeed(key));
+    const seed = hashSeed(key);
+    metal(ctx, W, H, seed);
     const hue = TOKEN_HEX[p.bonus];
-    ctx.globalAlpha = 0.17;
-    gem(ctx, W * 0.6, H * 0.57, 62, hue);
-    ctx.globalAlpha = 1;
-    // Level marks above the watermark, as on the card backs.
-    for (let i = 0; i < p.level; i++) {
-      ctx.beginPath();
-      ctx.arc(W * 0.6 + (i - (p.level - 1) / 2) * 16, H * 0.33, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(110,78,36,0.55)';
-      ctx.fill();
-    }
-    const band = 66;
+    // The enamel band, inset from the frame, with a lit top edge and a shadowed lip.
+    const band = { x: 7, y: 7, w: W - 14, h: 60 };
     ctx.fillStyle = hue;
-    ctx.fillRect(0, 0, W, band);
-    const shade = ctx.createLinearGradient(0, 0, 0, band);
-    shade.addColorStop(0, 'rgba(255,255,255,0.18)');
-    shade.addColorStop(1, 'rgba(0,0,0,0.22)');
+    ctx.fillRect(band.x, band.y, band.w, band.h);
+    const shade = ctx.createLinearGradient(0, band.y, 0, band.y + band.h);
+    shade.addColorStop(0, 'rgba(255,255,255,0.28)');
+    shade.addColorStop(0.45, 'rgba(255,255,255,0.04)');
+    shade.addColorStop(1, 'rgba(0,0,0,0.28)');
     ctx.fillStyle = shade;
-    ctx.fillRect(0, 0, W, band);
-    ctx.fillStyle = TABLE.brass;
-    ctx.fillRect(0, band, W, 5);
-    if (p.points > 0) numeral(ctx, String(p.points), 36, band / 2 + 3, 54, INK[p.bonus], outlineFor(p.bonus));
-    // The bonus gem sits on a parchment disc so it reads on its own colour.
-    ctx.beginPath();
-    ctx.arc(W - 38, band / 2, 26, 0, Math.PI * 2);
-    ctx.fillStyle = '#f4e9d0';
+    ctx.fillRect(band.x, band.y, band.w, band.h);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(band.x, band.y + band.h, band.w, 3);
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.fillRect(band.x, band.y + band.h + 3, band.w, 1);
+    if (p.points > 0) numeral(ctx, String(p.points), 38, band.y + band.h / 2 + 2, 50, INK[p.bonus], outlineFor(p.bonus));
+    // The bonus gem in a steel hex socket.
+    const gx = W - 40;
+    const gy = band.y + band.h / 2;
+    hexPath(ctx, gx, gy, 27);
+    ctx.fillStyle = '#8d939b';
     ctx.fill();
-    ctx.strokeStyle = TABLE.brass;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(20,22,26,0.9)';
     ctx.stroke();
-    gem(ctx, W - 38, band / 2 + 1, 19, hue);
-    // Big enough to read on a phone: up to four badges fill the space under the band.
-    cost.forEach((g, k) => badge(ctx, g, p.cost[g]!, 32, H - 31 - k * 50, 24, 'disc'));
-    ctx.strokeStyle = 'rgba(70,46,22,0.6)';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(2, 2, W - 4, H - 4);
+    hexPath(ctx, gx, gy, 21);
+    ctx.fillStyle = '#23262b';
+    ctx.fill();
+    gem(ctx, gx, gy + 1, 17, hue);
+    // The picture, set in a screen.
+    const pic = { x: 64, y: 80, w: W - 74, h: H - 90 };
+    drawScene(ctx, p.level, seed % SCENES_PER_LEVEL, pic.x, pic.y, pic.w, pic.h, hue, seed);
+    // Level lamps on a dark strip at the picture's foot.
+    const lw = p.level * 14 + 8;
+    const lx = pic.x + pic.w / 2 - lw / 2;
+    const ly = pic.y + pic.h - 16;
+    ctx.fillStyle = 'rgba(20,22,26,0.75)';
+    ctx.beginPath();
+    ctx.roundRect(lx, ly - 6, lw, 12, 6);
+    ctx.fill();
+    for (let i = 0; i < p.level; i++) {
+      const x = lx + 11 + i * 14;
+      const g = ctx.createRadialGradient(x, ly, 0, x, ly, 6);
+      g.addColorStop(0, '#fff6c8');
+      g.addColorStop(0.5, '#ffb347');
+      g.addColorStop(1, 'rgba(255,140,40,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - 6, ly - 6, 12, 12);
+    }
+    // Big enough to read on a phone: up to four badges fill the column under the band.
+    cost.forEach((g, k) => badge(ctx, g, p.cost[g]!, 33, H - 34 - k * 50, 23, 'disc'));
+    frame(ctx, W, H);
   });
 }
 
-/** A card back: the level's colour, a gilt double border, a lattice and a medallion with the level's dots. A null level is the guild's plain back (a reserved card the viewer may not see). */
+/**
+ * A card back: a crate panel painted in the level's colour, steel cross-braces, a riveted
+ * frame, and a steel hex plate in the middle with the level's lamps. A null level is the
+ * guild's plain back (a reserved card the viewer may not see), with a crown on the plate.
+ */
 export function cardBack(level: Level | null): CanvasTexture | null {
   return texture(`back|${level ?? 'guild'}`, FACE_W, FACE_H, (ctx) => {
     const W = FACE_W;
@@ -218,91 +336,127 @@ export function cardBack(level: Level | null): CanvasTexture | null {
     grd.addColorStop(1, c.deep);
     ctx.fillStyle = grd;
     ctx.fillRect(0, 0, W, H);
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(16, 16, W - 32, H - 32);
-    ctx.clip();
-    ctx.strokeStyle = c.accent;
-    ctx.globalAlpha = 0.2;
+    // Planks of the crate panel.
+    ctx.strokeStyle = 'rgba(0,0,0,0.25)';
     ctx.lineWidth = 2;
-    for (let i = -H; i < W + H; i += 22) {
+    for (let y = 46; y < H; y += 46) {
       ctx.beginPath();
-      ctx.moveTo(i, 0);
-      ctx.lineTo(i + H, H);
-      ctx.moveTo(i, H);
-      ctx.lineTo(i + H, 0);
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
       ctx.stroke();
     }
-    ctx.restore();
-    ctx.strokeStyle = c.accent;
-    ctx.lineWidth = 4;
-    ctx.strokeRect(9, 9, W - 18, H - 18);
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(17, 17, W - 34, H - 34);
-    ctx.beginPath();
-    ctx.arc(W / 2, H / 2, 46, 0, Math.PI * 2);
+    // Paint worn through to the metal at the edges.
+    const rng = mulberry32(hashSeed(`back|${level}`));
+    for (let i = 0; i < 18; i++) {
+      ctx.fillStyle = `rgba(200,205,210,${0.08 + rng() * 0.12})`;
+      const x = rng() < 0.5 ? 8 + rng() * 20 : W - 28 + rng() * 20;
+      ctx.fillRect(x, rng() * H, 2 + rng() * 8, 1 + rng() * 2);
+    }
+    // Steel cross-braces corner to corner.
+    for (const [x0, x1] of [
+      [14, W - 14],
+      [W - 14, 14],
+    ] as const) {
+      ctx.lineCap = 'butt';
+      ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+      ctx.lineWidth = 16;
+      ctx.beginPath();
+      ctx.moveTo(x0 + 2, 16);
+      ctx.lineTo(x1 + 2, H - 12);
+      ctx.stroke();
+      ctx.strokeStyle = '#8d939b';
+      ctx.lineWidth = 13;
+      ctx.beginPath();
+      ctx.moveTo(x0, 14);
+      ctx.lineTo(x1, H - 14);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x0 - 4, 14);
+      ctx.lineTo(x1 - 4, H - 14);
+      ctx.stroke();
+    }
+    // The central plate.
+    hexPath(ctx, W / 2, H / 2, 50);
+    ctx.fillStyle = '#9aa0a8';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(20,22,26,0.9)';
+    ctx.stroke();
+    hexPath(ctx, W / 2, H / 2, 40);
     ctx.fillStyle = c.deep;
     ctx.fill();
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = c.accent;
     ctx.stroke();
+    for (let k = 0; k < 6; k++) rivet(ctx, W / 2 + 45 * Math.cos((k * Math.PI) / 3 + Math.PI / 6) * 0.98, H / 2 + 45 * Math.sin((k * Math.PI) / 3 + Math.PI / 6) * 0.98, 2.6);
     if (level) {
       for (let i = 0; i < level; i++) {
-        ctx.beginPath();
-        ctx.arc(W / 2 + (i - (level - 1) / 2) * 24, H / 2, 8.5, 0, Math.PI * 2);
-        ctx.fillStyle = c.accent;
-        ctx.fill();
+        const x = W / 2 + (i - (level - 1) / 2) * 22;
+        const g = ctx.createRadialGradient(x, H / 2, 0, x, H / 2, 11);
+        g.addColorStop(0, '#fff6c8');
+        g.addColorStop(0.45, c.accent);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x - 11, H / 2 - 11, 22, 22);
       }
-    } else crown(ctx, W / 2, H / 2, 46, c.accent, c.deep);
+    } else crown(ctx, W / 2, H / 2, 44, c.accent, c.deep);
+    frame(ctx, W, H, 8);
   });
 }
 
 export const NOBLE_TEX = 200;
 
-/** A noble tile: prestige top left, the bonuses they ask for as little cards down the left, and a crowned portrait. */
+/** The portrait a noble tile shows: its number in `noble:<n>`, or a hash of the id. */
+function portraitIndex(id: string): number {
+  const m = /(\d+)$/.exec(id);
+  return m ? Number(m[1]) : hashSeed(id);
+}
+
+/**
+ * A noble tile, a riveted steel plaque: the patron's portrait in a porthole on the right with
+ * a crown above it, prestige top left, and the bonuses they ask for as little cards down the left.
+ */
 export function nobleFace(id: string, p: NobleProps): CanvasTexture | null {
   const need = GEMS.filter((g) => (p.need[g] ?? 0) > 0);
   return texture(`noble|${id}|${p.points}|${need.map((g) => `${g}${p.need[g]}`).join(',')}`, NOBLE_TEX, NOBLE_TEX, (ctx) => {
     const S = NOBLE_TEX;
-    const seed = hashSeed(id);
-    parchment(ctx, S, S, seed);
-    const robes = ['#6a2a4c', '#2d4a7a', '#2f6146', '#7a3a24', '#4a3a6e'];
-    const robe = robes[seed % robes.length]!;
-    // Portrait in an oval frame on the right.
-    const cx = S * 0.64;
-    const cy = S * 0.55;
+    metal(ctx, S, S, hashSeed(id), '#b9bec4');
+    const cx = S * 0.63;
+    const cy = S * 0.56;
+    const r = 60;
+    // Porthole: a thick steel ring with rivets round a portrait.
+    ctx.beginPath();
+    ctx.arc(cx + 1.5, cy + 2, r + 9, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 9, 0, Math.PI * 2);
+    ctx.fillStyle = '#7d828a';
+    ctx.fill();
     ctx.save();
     ctx.beginPath();
-    ctx.ellipse(cx, cy, 52, 64, 0, 0, Math.PI * 2);
-    const bg = ctx.createRadialGradient(cx, cy - 20, 6, cx, cy, 70);
-    bg.addColorStop(0, '#f1dfb8');
-    bg.addColorStop(1, '#c9a874');
-    ctx.fillStyle = bg;
-    ctx.fill();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.clip();
-    ctx.fillStyle = robe;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + 62, 50, 40, 0, Math.PI, 0);
-    ctx.fill();
-    ctx.fillStyle = '#e7c9a0';
-    ctx.beginPath();
-    ctx.arc(cx, cy - 6, 20, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + 22, 22, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
+    drawPortrait(ctx, portraitIndex(id), cx, cy, r);
+    // A little glass sheen.
+    const sheen = ctx.createLinearGradient(cx - r, cy - r, cx + r * 0.2, cy);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.22)');
+    sheen.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
     ctx.restore();
-    crown(ctx, cx, cy - 34, 34, TOKEN_HEX.gold, '#6b4a12');
     ctx.beginPath();
-    ctx.ellipse(cx, cy, 52, 64, 0, 0, Math.PI * 2);
-    ctx.strokeStyle = TABLE.brass;
-    ctx.lineWidth = 6;
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(20,22,26,0.9)';
     ctx.stroke();
-    numeral(ctx, String(p.points), 34, 36, 50, '#3a2412', 'rgba(255,248,230,0.9)');
-    need.forEach((g, k) => badge(ctx, g, p.need[g]!, 34, 86 + k * 46, 19, 'card'));
-    ctx.strokeStyle = TABLE.brass;
-    ctx.lineWidth = 8;
-    ctx.strokeRect(4, 4, S - 8, S - 8);
+    for (let k = 0; k < 8; k++) rivet(ctx, cx + (r + 4.5) * Math.cos((k * Math.PI) / 4 + 0.39), cy + (r + 4.5) * Math.sin((k * Math.PI) / 4 + 0.39), 2.4);
+    crown(ctx, cx, cy - r - 4, 34, TOKEN_HEX.gold, '#6b4a12');
+    numeral(ctx, String(p.points), 34, 36, 48, '#2a2d33', 'rgba(240,242,245,0.9)');
+    need.forEach((g, k) => badge(ctx, g, p.need[g]!, 34, 80 + k * 42, 18, 'card'));
+    frame(ctx, S, S, 8);
   });
 }
 
@@ -350,31 +504,79 @@ export function chipEdge(t: Token): CanvasTexture | null {
   });
 }
 
-/** Wood grain for the table top (tiles). */
-export function woodGrain(): CanvasTexture | null {
+/**
+ * A steel sorting plate (tiles every two units): four brushed panels with welded seams, rivet
+ * rows, worn patches where the ore has been dragged, and a few scratches.
+ */
+export function steelPlate(): CanvasTexture | null {
+  const S = 256;
   return texture(
-    'wood',
-    512,
-    512,
+    'steel',
+    S,
+    S,
     (ctx) => {
-      ctx.fillStyle = TABLE.wood;
-      ctx.fillRect(0, 0, 512, 512);
-      const rng = mulberry32(0x5eed);
-      // Long, nearly straight grain lines with a slow wobble; dark latewood and faint light streaks.
-      for (let i = 0; i < 220; i++) {
-        const y0 = rng() * 512;
-        const amp = 0.8 + rng() * 2.5;
-        const freq = 1 + Math.floor(rng() * 3);
-        const phase = rng() * Math.PI * 2;
-        ctx.strokeStyle = rng() < 0.75 ? `rgba(30,16,6,${0.05 + rng() * 0.12})` : `rgba(255,220,170,${0.02 + rng() * 0.04})`;
-        ctx.lineWidth = 0.5 + rng() * 1.6;
-        ctx.beginPath();
-        for (let x = 0; x <= 512; x += 8) {
-          // Whole periods across the tile, so it repeats without a seam.
-          const y = y0 + Math.sin((x / 512) * freq * Math.PI * 2 + phase) * amp;
-          if (x === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
+      const rng = mulberry32(0x57ee1);
+      for (let py = 0; py < 2; py++)
+        for (let px = 0; px < 2; px++) {
+          const x = px * 128;
+          const y = py * 128;
+          const g = ctx.createLinearGradient(x, y, x + 128, y + 128);
+          const v = 0.92 + rng() * 0.16;
+          g.addColorStop(0, shade(TABLE.felt, v * 1.08));
+          g.addColorStop(1, shade(TABLE.felt, v * 0.9));
+          ctx.fillStyle = g;
+          ctx.fillRect(x, y, 128, 128);
+          // Brushing: long faint strokes along the panel.
+          for (let i = 0; i < 40; i++) {
+            ctx.strokeStyle = rng() < 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.05)';
+            ctx.lineWidth = 1;
+            const yy = y + rng() * 128;
+            ctx.beginPath();
+            ctx.moveTo(x, yy);
+            ctx.lineTo(x + 128, yy + (rng() - 0.5) * 3);
+            ctx.stroke();
+          }
+          // A worn, polished patch.
+          const wx = x + 30 + rng() * 68;
+          const wy = y + 30 + rng() * 68;
+          const wg = ctx.createRadialGradient(wx, wy, 2, wx, wy, 40);
+          wg.addColorStop(0, 'rgba(220,225,235,0.12)');
+          wg.addColorStop(1, 'rgba(220,225,235,0)');
+          ctx.fillStyle = wg;
+          ctx.fillRect(x, y, 128, 128);
+          // Seams and rivet rows.
+          ctx.strokeStyle = 'rgba(10,12,16,0.7)';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(x + 1, y + 1, 126, 126);
+          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x + 3, y + 3, 122, 122);
+          for (let k = 0; k < 8; k++) {
+            for (const [rx, ry] of [
+              [x + 8 + k * 16, y + 8],
+              [x + 8 + k * 16, y + 120],
+              [x + 8, y + 8 + k * 16],
+              [x + 120, y + 8 + k * 16],
+            ] as const) {
+              ctx.fillStyle = 'rgba(0,0,0,0.45)';
+              ctx.beginPath();
+              ctx.arc(rx + 0.6, ry + 0.8, 2.6, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = shade(TABLE.felt, 1.35);
+              ctx.beginPath();
+              ctx.arc(rx, ry, 2.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
         }
+      for (let i = 0; i < 14; i++) {
+        ctx.strokeStyle = `rgba(230,235,245,${0.06 + rng() * 0.08})`;
+        ctx.lineWidth = 0.8;
+        const x = rng() * S;
+        const y = rng() * S;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + (rng() - 0.5) * 50, y + (rng() - 0.5) * 20);
         ctx.stroke();
       }
     },
@@ -382,21 +584,86 @@ export function woodGrain(): CanvasTexture | null {
   );
 }
 
-/** Fine speckle for baize and leather (tiles). */
-export function speckle(key: string, base: string, light: string, dark: string): CanvasTexture | null {
+/** A timber loading deck (tiles every two units): planks along x with grain and dark gaps. The iron straps between panes are meshes. */
+export function timberDeck(): CanvasTexture | null {
+  const S = 256;
   return texture(
-    `speckle|${key}`,
-    128,
-    128,
+    'timber',
+    S,
+    S,
     (ctx) => {
-      ctx.fillStyle = base;
-      ctx.fillRect(0, 0, 128, 128);
-      const rng = mulberry32(hashSeed(key));
-      for (let i = 0; i < 900; i++) {
-        ctx.fillStyle = rng() < 0.5 ? light : dark;
-        ctx.fillRect(rng() * 128, rng() * 128, 1 + rng(), 1 + rng());
+      const rng = mulberry32(0x7134);
+      const n = 6;
+      const ph = S / n;
+      for (let i = 0; i < n; i++) {
+        const y = i * ph;
+        ctx.fillStyle = shade(TABLE.leather, 0.85 + rng() * 0.3);
+        ctx.fillRect(0, y, S, ph);
+        // Grain: long gently waving lines, whole periods across so it tiles.
+        for (let k = 0; k < 9; k++) {
+          const y0 = y + 3 + rng() * (ph - 6);
+          const amp = 0.6 + rng() * 1.6;
+          const ph0 = rng() * Math.PI * 2;
+          ctx.strokeStyle = rng() < 0.7 ? `rgba(40,22,10,${0.12 + rng() * 0.15})` : `rgba(255,220,170,${0.06 + rng() * 0.06})`;
+          ctx.lineWidth = 0.6 + rng() * 1.2;
+          ctx.beginPath();
+          for (let x = 0; x <= S; x += 8) {
+            const yy = y0 + Math.sin((x / S) * Math.PI * 2 * 2 + ph0) * amp;
+            if (x === 0) ctx.moveTo(x, yy);
+            else ctx.lineTo(x, yy);
+          }
+          ctx.stroke();
+        }
+        // A knot now and then.
+        if (rng() < 0.5) {
+          const kx = rng() * S;
+          const ky = y + ph / 2;
+          ctx.strokeStyle = 'rgba(50,28,12,0.35)';
+          ctx.lineWidth = 1;
+          for (let r = 2; r < 8; r += 2) {
+            ctx.beginPath();
+            ctx.ellipse(kx, ky, r * 1.8, r * 0.7, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+        ctx.fillStyle = 'rgba(20,10,4,0.75)';
+        ctx.fillRect(0, y, S, 2);
       }
     },
     true,
   );
+}
+
+/** Yellow and black hazard stripes for the plate's frame (tiles along u). */
+export function hazard(): CanvasTexture | null {
+  return texture(
+    'hazard',
+    64,
+    16,
+    (ctx) => {
+      ctx.fillStyle = '#e3b23c';
+      ctx.fillRect(0, 0, 64, 16);
+      ctx.fillStyle = '#1d1d20';
+      for (let x = -32; x < 96; x += 16) {
+        ctx.beginPath();
+        ctx.moveTo(x, 16);
+        ctx.lineTo(x + 8, 16);
+        ctx.lineTo(x + 16, 0);
+        ctx.lineTo(x + 8, 0);
+        ctx.fill();
+      }
+      // Wear on the stripes.
+      ctx.fillStyle = 'rgba(60,40,20,0.25)';
+      ctx.fillRect(0, 0, 64, 2);
+      ctx.fillRect(0, 14, 64, 2);
+    },
+    true,
+  );
+}
+
+/** `hex` scaled in brightness by `k`. */
+function shade(hex: string, k: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const c = (v: number) => Math.max(0, Math.min(255, Math.round(v * k)));
+  return `rgb(${c((n >> 16) & 255)},${c((n >> 8) & 255)},${c(n & 255)})`;
 }
