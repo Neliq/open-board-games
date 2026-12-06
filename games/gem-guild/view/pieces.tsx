@@ -78,8 +78,8 @@ const SLOT_MARK = (() => {
   return new ShapeGeometry(s, 5).rotateX(-Math.PI / 2);
 })();
 
-const EDGE = new MeshStandardMaterial({ color: '#efe2c4', roughness: 0.8 });
-const NOBLE_EDGE = new MeshStandardMaterial({ color: '#c9a35a', roughness: 0.45, metalness: 0.35 });
+const EDGE = new MeshStandardMaterial({ color: '#8d939b', roughness: 0.45, metalness: 0.4 });
+const NOBLE_EDGE = new MeshStandardMaterial({ color: '#5b6068', roughness: 0.4, metalness: 0.6 });
 const SLOT_MAT = new MeshBasicMaterial({ color: TABLE.feltEdge, transparent: true, opacity: 0.85, depthWrite: false });
 /** Where an empty pile goes: a faint shadow ring. */
 const SHADE = new MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.2, depthWrite: false });

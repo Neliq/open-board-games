@@ -281,7 +281,7 @@ export function GemGuildScene(p: GemGuildSceneProps) {
         ))}
       </group>
       <Area origin={layout.area.origin} owner={c.player} instant={pending !== null || reduced} register={registerArea}>
-        <LeatherMat rect={layout.area.mat} />
+        <LeatherMat rect={layout.area.mat} panes={layout.area.panes} />
         {/* Where bought cards pile up (tinted by bonus) and reserved cards lie. */}
         {GEMS.map((g, i) => (
           <SlotMark key={g} at={[layout.area.piles[i]![0], 0, layout.area.piles[i]![1]]} scale={AREA_SCALE} color={MARK_HEX[g]} />
