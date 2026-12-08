@@ -8,6 +8,7 @@ import type { GameManifest } from '@obg/engine';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@obg/ui/components/card';
 import { strings } from '../lib/strings.en';
 import { RulesButton } from './RulesButton';
+import { CreateRoom } from './CreateRoom';
 import { SeatSetup } from './SeatSetup';
 
 // The table (three.js / R3F) only ever runs in the browser.
@@ -52,6 +53,14 @@ export function LocalGame(p: { manifest: GameManifest; seed: number }) {
             maps={manifest.maps}
             onStart={(seats, map) => setPhase({ kind: 'playing', seats, map })}
           />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>{strings.online.heading}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <CreateRoom gameId={manifest.id} />
         </CardContent>
       </Card>
     </main>

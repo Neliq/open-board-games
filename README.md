@@ -120,6 +120,8 @@ The web app is a plain Next.js server with no database or env vars yet. [`railpa
 
 Railpack runs `pnpm install` and `pnpm build` (Turbo builds `apps/web`), then starts it with `pnpm --filter @obg/web start`, which listens on `$PORT` (default 3000).
 
+Online rooms (create one from a game's setup page, join with its 5-letter code or invite link) live in that server's memory and stream updates over Server-Sent Events. Run a **single instance**: a restart or redeploy ends every open online game.
+
 ## 🗺️ Roadmap
 
 - [x] Architecture & component catalog

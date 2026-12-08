@@ -1,6 +1,6 @@
 export const strings = {
   appName: 'Open Board Games',
-  pitch: 'Free, open-source board games you can play together at one table, right in your browser.',
+  pitch: 'Free, open-source board games you can play together at one table or online with friends, right in your browser.',
   catalogHeading: 'Games',
   play: 'Play',
   learn: 'Learn',
@@ -11,7 +11,7 @@ export const strings = {
   },
   backHome: '← Open Board Games',
   meta: {
-    description: 'Open-source board games with a 3D hot-seat table.',
+    description: 'Open-source board games with a 3D table, hot-seat or online.',
   },
   formatMeta: (min: number, max: number, minutes: number) =>
     `${min}–${max} players · ~${minutes} min`,
@@ -41,6 +41,30 @@ export const strings = {
   },
   learnPage: {
     title: (game: string) => `Learn ${game}`,
+  },
+  online: {
+    heading: 'Play online',
+    intro: 'Open a room, then share its code with friends on their own devices.',
+    yourName: 'Your name',
+    defaultName: 'Player',
+    create: 'Create room',
+    joinHeading: 'Got a room code?',
+    code: 'Room code',
+    join: 'Join',
+    joinTitle: (game: string) => `Join a game of ${game}`,
+    roomTitle: (game: string) => `${game} room`,
+    share: 'Share this code or the invite link with your friends:',
+    copyLink: 'Copy invite link',
+    copied: 'Copied',
+    players: (n: number, max: number) => `Players (${n}/${max})`,
+    host: 'host',
+    you: 'you',
+    start: 'Start game',
+    needPlayers: (min: number) => `Waiting for at least ${min} players…`,
+    waitingForHost: (name: string) => `Waiting for ${name} to start the game…`,
+    connecting: 'Connecting to the room…',
+    reconnecting: 'Connection lost, reconnecting…',
+    gone: 'This room has closed, or this browser is not seated in it.',
   },
   tutorial: {
     loading: 'Setting up the tutorial table…',

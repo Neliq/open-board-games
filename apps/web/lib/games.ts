@@ -1,8 +1,8 @@
-import type { GameManifest, RuleBook, Tutorial } from '@obg/engine';
-import { cloudwrightsManifest, cloudwrightsRules } from '@obg/cloudwrights';
-import { gemGuildManifest, gemGuildRules } from '@obg/gem-guild';
-import { lilyLeapManifest, lilyLeapRules, lilyLeapTutorial } from '@obg/lily-leap';
-import { tesseraManifest, tesseraRules } from '@obg/tessera';
+import type { GameDefinition, GameManifest, RuleBook, Tutorial } from '@obg/engine';
+import { cloudwrights, cloudwrightsManifest, cloudwrightsRules } from '@obg/cloudwrights';
+import { gemGuild, gemGuildManifest, gemGuildRules } from '@obg/gem-guild';
+import { lilyLeap, lilyLeapManifest, lilyLeapRules, lilyLeapTutorial } from '@obg/lily-leap';
+import { tessera, tesseraManifest, tesseraRules } from '@obg/tessera';
 
 /**
  * Server-safe catalog (manifests only). The playable client modules live in `./game-modules`,
@@ -23,6 +23,20 @@ const RULEBOOKS: Record<string, RuleBook> = {
 const TUTORIALS: Record<string, Tutorial<any>> = {
   [lilyLeapManifest.id]: lilyLeapTutorial,
 };
+
+/** Server-safe rule definitions by game id (online rooms run them on the server). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const DEFINITIONS: Record<string, GameDefinition<any, any>> = {
+  [lilyLeapManifest.id]: lilyLeap,
+  [gemGuildManifest.id]: gemGuild,
+  [tesseraManifest.id]: tessera,
+  [cloudwrightsManifest.id]: cloudwrights,
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function findDefinition(gameId: string): GameDefinition<any, any> | undefined {
+  return Object.hasOwn(DEFINITIONS, gameId) ? DEFINITIONS[gameId] : undefined;
+}
 
 /** Games with a recorded homepage preview in `public/previews/` (see `scripts/capture-previews.mjs`). */
 const PREVIEWS = new Set([lilyLeapManifest.id, gemGuildManifest.id, tesseraManifest.id, cloudwrightsManifest.id]);

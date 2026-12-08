@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Button } from '@obg/ui/components/button';
 import { CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@obg/ui/components/card';
 import { GameCard } from '../components/GameCard';
+import { JoinCodeForm } from '../components/JoinCodeForm';
 import { CATALOG, findPreview, hasTutorial } from '../lib/games';
 import { strings } from '../lib/strings.en';
 
@@ -11,6 +12,7 @@ export default function HomePage() {
       <header className="flex flex-col gap-4">
         <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">{strings.appName}</h1>
         <p className="max-w-2xl text-lg text-muted-foreground">{strings.pitch}</p>
+        <JoinCodeForm />
       </header>
       <section aria-labelledby="catalog-heading" className="flex flex-col gap-4">
         <h2 id="catalog-heading" className="text-2xl font-semibold">
