@@ -189,3 +189,26 @@ test('Cloudwrights: place the opening, roll, collect and offer the bot a trade',
   await diagram.scrollIntoViewIfNeeded();
   await expect.poll(() => distinctColours(page, diagram), { timeout: 20_000 }).toBeGreaterThan(50);
 });
+
+test('Iron Meridian: keep tickets, draw two cards, the bot replies; the rulebook draws its diagrams', async ({ page }) => {
+  await page.goto('/play/local/iron-meridian?seed=3');
+  await page.getByLabel('Player 2 type').selectOption('bot');
+  await page.getByRole('button', { name: 'Start' }).click();
+  const canvas = page.locator('canvas');
+  await expect(canvas).toBeVisible();
+  await page.getByRole('button', { name: 'Keep 4 tickets' }).click();
+  // The bot keeps its tickets, then the first real turn is ours.
+  const deck = page.getByRole('button', { name: /^Draw blind from the deck/ });
+  await deck.click({ timeout: 20_000 });
+  await expect(page.getByRole('status').filter({ hasText: 'Take a second card' })).toBeVisible();
+  await deck.click();
+  await expect(page.getByRole('status').filter({ hasText: "Player 2's turn" })).toBeVisible({ timeout: 20_000 });
+  await expect(deck).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('6 cards').first()).toBeVisible();
+  await expect.poll(() => distinctColours(page, canvas), { timeout: 20_000 }).toBeGreaterThan(50);
+
+  await page.goto('/games/iron-meridian/rules');
+  const diagram = page.getByRole('img').first();
+  await diagram.scrollIntoViewIfNeeded();
+  await expect.poll(() => distinctColours(page, diagram), { timeout: 20_000 }).toBeGreaterThan(50);
+});

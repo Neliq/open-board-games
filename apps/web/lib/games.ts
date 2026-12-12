@@ -1,6 +1,7 @@
 import type { GameDefinition, GameManifest, RuleBook, Tutorial } from '@obg/engine';
 import { cloudwrights, cloudwrightsManifest, cloudwrightsRules } from '@obg/cloudwrights';
 import { gemGuild, gemGuildManifest, gemGuildRules } from '@obg/gem-guild';
+import { ironMeridian, ironMeridianManifest, ironMeridianRules } from '@obg/iron-meridian';
 import { lilyLeap, lilyLeapManifest, lilyLeapRules, lilyLeapTutorial } from '@obg/lily-leap';
 import { tessera, tesseraManifest, tesseraRules } from '@obg/tessera';
 
@@ -8,7 +9,7 @@ import { tessera, tesseraManifest, tesseraRules } from '@obg/tessera';
  * Server-safe catalog (manifests only). The playable client modules live in `./game-modules`,
  * which pulls in three.js and is loaded only in the browser.
  */
-export const CATALOG: GameManifest[] = [lilyLeapManifest, gemGuildManifest, tesseraManifest, cloudwrightsManifest];
+export const CATALOG: GameManifest[] = [lilyLeapManifest, gemGuildManifest, tesseraManifest, cloudwrightsManifest, ironMeridianManifest];
 
 /** Server-safe rulebooks (pure data) by game id. */
 const RULEBOOKS: Record<string, RuleBook> = {
@@ -16,6 +17,7 @@ const RULEBOOKS: Record<string, RuleBook> = {
   [gemGuildManifest.id]: gemGuildRules,
   [tesseraManifest.id]: tesseraRules,
   [cloudwrightsManifest.id]: cloudwrightsRules,
+  [ironMeridianManifest.id]: ironMeridianRules,
 };
 
 /** Server-safe tutorials (pure data) by game id. */
@@ -31,6 +33,7 @@ const DEFINITIONS: Record<string, GameDefinition<any, any>> = {
   [gemGuildManifest.id]: gemGuild,
   [tesseraManifest.id]: tessera,
   [cloudwrightsManifest.id]: cloudwrights,
+  [ironMeridianManifest.id]: ironMeridian,
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

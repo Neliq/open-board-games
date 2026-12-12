@@ -3,6 +3,8 @@ import type { BotFn, GameDefinition, GameManifest, GameState, PlayerId, Scenario
 import type { CameraPreset, GameViewProps, TableLighting } from '@obg/renderer';
 import { chooseBotMove as chooseCloudwrightsBotMove, cloudwrights, cloudwrightsManifest, cloudwrightsScenarios } from '@obg/cloudwrights';
 import { CLOUDWRIGHTS_STAGE, CloudwrightsOverlay, CloudwrightsReveal, CloudwrightsScene, CloudwrightsTable } from '@obg/cloudwrights/view';
+import { chooseBotMove as chooseIronMeridianBotMove, ironMeridian, ironMeridianManifest, ironMeridianScenarios } from '@obg/iron-meridian';
+import { IRON_MERIDIAN_STAGE, IronMeridianOverlay, IronMeridianReveal, IronMeridianScene, IronMeridianTable } from '@obg/iron-meridian/view';
 import { chooseBotMove as chooseGemGuildBotMove, gemGuild, gemGuildManifest, gemGuildScenarios } from '@obg/gem-guild';
 import { GEM_GUILD_STAGE, GemGuildOverlay, GemGuildReveal, GemGuildScene, GemGuildTable } from '@obg/gem-guild/view';
 import { chooseBotMove, lilyLeap, lilyLeapManifest, lilyLeapScenarios, lilyLeapTutorial } from '@obg/lily-leap';
@@ -90,5 +92,16 @@ export const GAMES: Record<string, WebGameModule<any>> = {
     Overlay: CloudwrightsOverlay,
     Reveal: CloudwrightsReveal,
     handoff: false,
+  },
+  [ironMeridianManifest.id]: {
+    manifest: ironMeridianManifest,
+    def: ironMeridian,
+    bot: chooseIronMeridianBotMove,
+    Table: IronMeridianTable,
+    Scene: IronMeridianScene,
+    stage: IRON_MERIDIAN_STAGE,
+    scenarios: ironMeridianScenarios,
+    Overlay: IronMeridianOverlay,
+    Reveal: IronMeridianReveal,
   },
 };

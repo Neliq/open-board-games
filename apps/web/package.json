@@ -17,6 +17,7 @@
     "@obg/components": "workspace:*",
     "@obg/engine": "workspace:*",
     "@obg/gem-guild": "workspace:*",
+    "@obg/iron-meridian": "workspace:*",
     "@obg/lily-leap": "workspace:*",
     "@obg/renderer": "workspace:*",
     "@obg/rules": "workspace:*",
