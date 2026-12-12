@@ -112,7 +112,7 @@ export function Tray(p: { view: GameState<TesseraG>; sel: Selection; onSelect(s:
             <TileIcon piece={sel.piece} orient={sel.orient} hex={glaze.hex} deep={glaze.deep} cell={9} />
           </span>
           <button type="button" style={secondary} aria-label={strings.rotateLabel} onClick={() => onSelect(rotate(sel))}>
-            ⟳ {strings.rotate}
+            ↻ {strings.rotate}
           </button>
           <button type="button" style={secondary} aria-label={strings.flipLabel} onClick={() => onSelect(flip(sel))}>
             ⇋ {strings.flip}
