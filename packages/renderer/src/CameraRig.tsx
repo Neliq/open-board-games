@@ -19,7 +19,7 @@ interface Move {
 }
 
 /**
- * Orbit controls plus a move to `preset` whenever it changes: the first placement snaps, later
+ * Orbit controls (drag rotates, wheel zooms, right-drag or two fingers pan along the table) plus a move to `preset` whenever it changes: the first placement snaps, later
  * changes ease. With `fitWidth`, the preset is first pulled back so that width fits the viewport
  * (re-fitted when the canvas is resized, unless the user has orbited since the last base change).
  */
@@ -89,15 +89,27 @@ export function CameraRig({
     if (m.t >= 1) move.current = null;
   });
 
+  // Panning slides the view along the table; the leash keeps the table from being dragged off screen.
+  const leash = Math.hypot(px - tx, py - ty, pz - tz) * 0.4;
+  const home = new Vector3(tx, ty, tz);
   return (
     <OrbitControls
       makeDefault
-      enablePan={false}
+      screenSpacePanning={false}
       minDistance={6}
       maxDistance={maxOrbitDistance({ position: [px, py, pz], target: [tx, ty, tz] })}
       maxPolarAngle={Math.PI / 2 - 0.05}
       onStart={() => {
         userOrbited.current = true;
+      }}
+      onChange={() => {
+        if (!controls || move.current) return;
+        const off = controls.target.clone().sub(home);
+        if (off.length() <= leash) return;
+        // Pull the camera back with the target so the clamp does not turn into a rotation.
+        const back = off.clone().setLength(off.length() - leash);
+        controls.target.sub(back);
+        camera.position.sub(back);
       }}
     />
   );
